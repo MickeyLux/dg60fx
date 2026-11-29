@@ -82,294 +82,6 @@ const DEFAULT_PRESETS = {
         compEnable: false, compVal: 3.0, modEnable: false, modType: 'Phaser', modSpeed: 3.0, modDepth: 4.0, modParam3: 2.0, modParam4: 5.0,
         delayEnable: false, delayType: 'Tape', delayTime: 2.5, delayFeedback: 3.0, delayLevel: 3.0,
         reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.0, spSimEnable: true, spSimType: 'b22'
-    },
-    '06: Classic Rock Rhythm': {
-        ampMode: 'Crunch 1', gain: 5.0, master: 7.0, treble: 6.5, middle: 5.5, bass: 6.0, presence: 5.5,
-        compEnable: false, compVal: 2.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 3.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 3.0, delayFeedback: 3.0, delayLevel: 3.0,
-        reverbEnable: true, reverbType: 'Plate', reverbLevel: 3.0, spSimEnable: false, spSimType: 'Y12'
-    },
-    '07: Clean Jazz Box': {
-        ampMode: 'Clean 1', gain: 2.0, master: 7.5, treble: 5.0, middle: 6.0, bass: 7.0, presence: 4.0,
-        compEnable: true, compVal: 4.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 2.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 3.5, spSimEnable: true, spSimType: 'b22'
-    },
-    '08: Country Chicken Pickin': {
-        ampMode: 'Clean 1', gain: 3.0, master: 6.5, treble: 8.0, middle: 4.5, bass: 5.0, presence: 7.0,
-        compEnable: true, compVal: 8.0, modEnable: false, modType: 'Tremolo', modSpeed: 5.0, modDepth: 5.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 1.5, delayFeedback: 2.0, delayLevel: 3.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 2.5, spSimEnable: false, spSimType: 'Y12'
-    },
-    '09: Crunch Master': {
-        ampMode: 'Crunch 2', gain: 7.0, master: 5.5, treble: 7.0, middle: 6.0, bass: 6.5, presence: 6.5,
-        compEnable: false, compVal: 4.0, modEnable: false, modType: 'Flanger', modSpeed: 4.0, modDepth: 4.0, modParam3: 3.0, modParam4: 4.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 3.0, delayFeedback: 3.0, delayLevel: 3.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.0, spSimEnable: true, spSimType: 'b42'
-    },
-    '10: Dark Ambient': {
-        ampMode: 'Clean 2', gain: 1.8, master: 5.0, treble: 4.0, middle: 5.0, bass: 8.0, presence: 3.0,
-        compEnable: true, compVal: 6.0, modEnable: true, modType: 'Tremolo', modSpeed: 1.5, modDepth: 7.0, modParam3: 5.0, modParam4: 6.0,
-        delayEnable: true, delayType: 'Tape', delayTime: 9.0, delayFeedback: 9.0, delayLevel: 8.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 9.0, spSimEnable: true, spSimType: 'b22'
-    },
-    '12: Desert Stoner': {
-        ampMode: 'Drive 1', gain: 7.5, master: 6.0, treble: 6.0, middle: 8.0, bass: 8.5, presence: 5.5,
-        compEnable: false, compVal: 2.0, modEnable: false, modType: 'Phaser', modSpeed: 2.0, modDepth: 5.0, modParam3: 4.0, modParam4: 5.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 4.0, delayFeedback: 4.0, delayLevel: 4.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 2.0, spSimEnable: false, spSimType: 'Y12'
-    },
-    '13: Djugg Distortion': {
-        ampMode: 'Lead 2', gain: 9.5, master: 4.5, treble: 8.5, middle: 3.0, bass: 9.0, presence: 8.5,
-        compEnable: true, compVal: 5.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 1.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: false, reverbType: 'Spring', reverbLevel: 0.0, spSimEnable: true, spSimType: 'b42'
-    },
-    '14: Doom Metal': {
-        ampMode: 'Drive 2', gain: 9.0, master: 5.0, treble: 5.0, middle: 8.5, bass: 9.5, presence: 6.0,
-        compEnable: false, compVal: 3.0, modEnable: false, modType: 'Tremolo', modSpeed: 3.0, modDepth: 3.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: true, delayType: 'Tape', delayTime: 5.0, delayFeedback: 6.0, delayLevel: 5.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 5.0, spSimEnable: true, spSimType: 'b42'
-    },
-    '15: Dreamy Chorus': {
-        ampMode: 'Clean 2', gain: 2.2, master: 6.5, treble: 6.5, middle: 5.5, bass: 5.5, presence: 6.0,
-        compEnable: true, compVal: 4.0, modEnable: true, modType: 'Chorus', modSpeed: 2.0, modDepth: 7.5, modParam3: 4.0, modParam4: 6.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 4.0, delayFeedback: 4.0, delayLevel: 4.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 5.0, spSimEnable: true, spSimType: 'b22'
-    },
-    '16: Dry Studio Lead': {
-        ampMode: 'Lead 1', gain: 7.5, master: 5.5, treble: 7.0, middle: 6.0, bass: 6.0, presence: 7.0,
-        compEnable: true, compVal: 5.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 1.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: false, reverbType: 'Plate', reverbLevel: 1.0, spSimEnable: true, spSimType: 'Y12'
-    },
-    '17: Duo Reverb Clean': {
-        ampMode: 'Clean 1', gain: 3.0, master: 6.0, treble: 7.0, middle: 5.0, bass: 6.0, presence: 6.5,
-        compEnable: false, compVal: 2.0, modEnable: false, modType: 'Tremolo', modSpeed: 4.0, modDepth: 4.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 3.0, delayFeedback: 3.0, delayLevel: 3.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 6.0, spSimEnable: true, spSimType: 'b22'
-    },
-    '18: Dynamic Fusion': {
-        ampMode: 'Lead 1', gain: 6.5, master: 6.0, treble: 6.5, middle: 7.0, bass: 5.5, presence: 6.5,
-        compEnable: true, compVal: 4.0, modEnable: false, modType: 'Chorus', modSpeed: 3.0, modDepth: 4.0, modParam3: 2.0, modParam4: 3.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 3.0, delayFeedback: 4.0, delayLevel: 4.0,
-        reverbEnable: true, reverbType: 'Plate', reverbLevel: 4.0, spSimEnable: true, spSimType: 'b42'
-    },
-    '19: Ethereal Delay': {
-        ampMode: 'Clean 2', gain: 2.5, master: 6.0, treble: 6.0, middle: 5.0, bass: 6.0, presence: 5.5,
-        compEnable: false, compVal: 2.0, modEnable: true, modType: 'Chorus', modSpeed: 1.5, modDepth: 5.0, modParam3: 3.0, modParam4: 5.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 7.5, delayFeedback: 7.5, delayLevel: 7.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 7.0, spSimEnable: true, spSimType: 'b22'
-    },
-    '20: Expressive Solo': {
-        ampMode: 'Lead 2', gain: 8.2, master: 5.0, treble: 7.5, middle: 5.5, bass: 6.5, presence: 7.5,
-        compEnable: true, compVal: 5.0, modEnable: false, modType: 'Flanger', modSpeed: 2.0, modDepth: 3.0, modParam3: 2.0, modParam4: 3.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 3.5, delayFeedback: 4.5, delayLevel: 4.5,
-        reverbEnable: true, reverbType: 'Plate', reverbLevel: 4.5, spSimEnable: true, spSimType: 'b42'
-    },
-    '21: Fat Blues': {
-        ampMode: 'Drive 1', gain: 5.8, master: 6.2, treble: 5.0, middle: 7.5, bass: 7.0, presence: 4.5,
-        compEnable: false, compVal: 3.0, modEnable: false, modType: 'Tremolo', modSpeed: 5.0, modDepth: 4.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 2.5, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 4.5, spSimEnable: false, spSimType: 'Y12'
-    },
-    '22: Flanger Space': {
-        ampMode: 'Crunch 2', gain: 6.5, master: 5.5, treble: 7.0, middle: 5.0, bass: 6.0, presence: 6.0,
-        compEnable: false, compVal: 2.0, modEnable: true, modType: 'Flanger', modSpeed: 3.5, modDepth: 8.0, modParam3: 6.0, modParam4: 7.0,
-        delayEnable: true, delayType: 'Tape', delayTime: 4.0, delayFeedback: 5.0, delayLevel: 5.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 4.0, spSimEnable: true, spSimType: 'b42'
-    },
-    '23: Funk Clean': {
-        ampMode: 'Clean 1', gain: 2.0, master: 7.0, treble: 7.5, middle: 4.5, bass: 5.0, presence: 7.0,
-        compEnable: true, compVal: 7.5, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 2.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: false, reverbType: 'Spring', reverbLevel: 1.0, spSimEnable: true, spSimType: 'Y12'
-    },
-    '24: Garage Punk': {
-        ampMode: 'Crunch 1', gain: 7.0, master: 7.5, treble: 8.0, middle: 4.0, bass: 5.0, presence: 8.0,
-        compEnable: false, compVal: 2.0, modEnable: false, modType: 'Tremolo', modSpeed: 6.0, modDepth: 3.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 2.0, spSimEnable: false, spSimType: 'Y12'
-    },
-    '25: Glassy Clean': {
-        ampMode: 'Clean 1', gain: 2.2, master: 7.0, treble: 8.0, middle: 5.0, bass: 5.0, presence: 8.0,
-        compEnable: true, compVal: 4.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 2.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 4.0, spSimEnable: true, spSimType: 'b22'
-    },
-    '26: Grunge Rock': {
-        ampMode: 'Drive 2', gain: 8.0, master: 6.0, treble: 6.5, middle: 6.0, bass: 7.0, presence: 6.5,
-        compEnable: false, compVal: 3.0, modEnable: false, modType: 'Chorus', modSpeed: 2.0, modDepth: 3.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: true, delayType: 'Tape', delayTime: 3.5, delayFeedback: 4.0, delayLevel: 4.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.5, spSimEnable: true, spSimType: 'b42'
-    },
-    '27: Heavy Riffing': {
-        ampMode: 'Lead 1', gain: 8.8, master: 5.5, treble: 7.5, middle: 4.5, bass: 8.0, presence: 7.5,
-        compEnable: true, compVal: 5.0, modEnable: false, modType: 'Flanger', modSpeed: 1.0, modDepth: 1.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Plate', reverbLevel: 2.5, spSimEnable: true, spSimType: 'b42'
-    },
-    '28: Indie Rock Chords': {
-        ampMode: 'Crunch 2', gain: 5.5, master: 6.5, treble: 6.5, middle: 6.0, bass: 6.0, presence: 6.0,
-        compEnable: false, compVal: 3.0, modEnable: true, modType: 'Chorus', modSpeed: 2.5, modDepth: 4.0, modParam3: 3.0, modParam4: 4.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 3.0, delayFeedback: 3.5, delayLevel: 3.5,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.5, spSimEnable: false, spSimType: 'Y12'
-    },
-    '29: Jam Band Tone': {
-        ampMode: 'Drive 1', gain: 4.5, master: 6.5, treble: 6.0, middle: 6.5, bass: 6.5, presence: 5.0,
-        compEnable: false, compVal: 2.0, modEnable: true, modType: 'Tremolo', modSpeed: 4.5, modDepth: 5.0, modParam3: 5.0, modParam4: 5.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 3.0, delayFeedback: 3.0, delayLevel: 3.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 4.0, spSimEnable: false, spSimType: 'Y12'
-    },
-    '30: Jazz Fusion Lead': {
-        ampMode: 'Lead 1', gain: 6.8, master: 6.0, treble: 6.0, middle: 7.5, bass: 6.0, presence: 5.5,
-        compEnable: true, compVal: 5.0, modEnable: false, modType: 'Chorus', modSpeed: 2.0, modDepth: 3.0, modParam3: 2.0, modParam4: 3.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 3.2, delayFeedback: 4.5, delayLevel: 4.0,
-        reverbEnable: true, reverbType: 'Plate', reverbLevel: 4.0, spSimEnable: true, spSimType: 'b42'
-    },
-    '31: Lo-Fi Tape Delay': {
-        ampMode: 'Crunch 1', gain: 4.0, master: 6.0, treble: 5.5, middle: 6.0, bass: 5.5, presence: 4.5,
-        compEnable: false, compVal: 2.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 2.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: true, delayType: 'Tape', delayTime: 5.5, delayFeedback: 6.5, delayLevel: 6.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.0, spSimEnable: true, spSimType: 'b22'
-    },
-    '32: Massive Wall of Sound': {
-        ampMode: 'Lead 2', gain: 9.0, master: 5.0, treble: 7.0, middle: 5.0, bass: 8.5, presence: 7.0,
-        compEnable: true, compVal: 6.0, modEnable: true, modType: 'Chorus', modSpeed: 3.0, modDepth: 6.0, modParam3: 4.0, modParam4: 5.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 4.5, delayFeedback: 6.0, delayLevel: 6.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 6.5, spSimEnable: true, spSimType: 'b42'
-    },
-    '33: Melodic Metal': {
-        ampMode: 'Lead 1', gain: 8.5, master: 5.5, treble: 8.0, middle: 4.5, bass: 7.5, presence: 8.0,
-        compEnable: true, compVal: 4.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 2.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 2.8, delayFeedback: 4.0, delayLevel: 4.0,
-        reverbEnable: true, reverbType: 'Plate', reverbLevel: 3.5, spSimEnable: true, spSimType: 'b42'
-    },
-    '34: Modern High Gain': {
-        ampMode: 'Lead 2', gain: 9.2, master: 5.0, treble: 8.0, middle: 4.0, bass: 8.5, presence: 8.5,
-        compEnable: true, compVal: 5.0, modEnable: false, modType: 'Flanger', modSpeed: 1.0, modDepth: 1.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Plate', reverbLevel: 2.5, spSimEnable: true, spSimType: 'b42'
-    },
-    '35: Neo Soul Chords': {
-        ampMode: 'Clean 2', gain: 2.5, master: 6.5, treble: 6.0, middle: 6.0, bass: 6.0, presence: 5.5,
-        compEnable: true, compVal: 5.0, modEnable: true, modType: 'Chorus', modSpeed: 2.0, modDepth: 5.0, modParam3: 3.0, modParam4: 4.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 3.5, delayFeedback: 3.5, delayLevel: 3.5,
-        reverbEnable: true, reverbType: 'Plate', reverbLevel: 4.0, spSimEnable: true, spSimType: 'b22'
-    },
-    '36: Overdriven Blues': {
-        ampMode: 'Drive 2', gain: 6.2, master: 5.8, treble: 6.0, middle: 7.0, bass: 6.0, presence: 5.0,
-        compEnable: false, compVal: 3.0, modEnable: false, modType: 'Tremolo', modSpeed: 4.0, modDepth: 4.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 3.0, delayFeedback: 2.5, delayLevel: 2.5,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 4.0, spSimEnable: false, spSimType: 'Y12'
-    },
-    '37: Pop Ballad Clean': {
-        ampMode: 'Clean 1', gain: 2.0, master: 6.8, treble: 6.5, middle: 5.5, bass: 5.5, presence: 6.0,
-        compEnable: true, compVal: 4.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 2.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 4.0, delayFeedback: 4.5, delayLevel: 4.5,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 5.5, spSimEnable: true, spSimType: 'b22'
-    },
-    '38: Power Chord Crunch': {
-        ampMode: 'Crunch 2', gain: 6.8, master: 6.5, treble: 7.0, middle: 5.5, bass: 6.5, presence: 6.0,
-        compEnable: false, compVal: 2.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 1.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.0, spSimEnable: true, spSimType: 'Y12'
-    },
-    '39: Psychedelic Vibe': {
-        ampMode: 'Crunch 1', gain: 5.0, master: 6.0, treble: 5.5, middle: 6.5, bass: 6.0, presence: 5.0,
-        compEnable: false, compVal: 3.0, modEnable: true, modType: 'Rotary', modSpeed: 6.5, modDepth: 7.0, modParam3: 5.0, modParam4: 6.0,
-        delayEnable: true, delayType: 'Tape', delayTime: 4.5, delayFeedback: 5.0, delayLevel: 4.5,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 5.0, spSimEnable: false, spSimType: 'Y12'
-    },
-    '40: Punchy Drive': {
-        ampMode: 'Drive 1', gain: 6.0, master: 6.0, treble: 6.5, middle: 6.5, bass: 6.0, presence: 6.0,
-        compEnable: true, compVal: 5.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 1.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.0, spSimEnable: true, spSimType: 'Y12'
-    },
-    '41: Radio Voice Effect': {
-        ampMode: 'Clean 1', gain: 4.0, master: 5.0, treble: 9.0, middle: 2.0, bass: 2.0, presence: 9.0,
-        compEnable: true, compVal: 8.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 1.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: false, reverbType: 'Spring', reverbLevel: 0.0, spSimEnable: true, spSimType: 'Y12'
-    },
-    '42: Reggae Skank': {
-        ampMode: 'Clean 1', gain: 2.0, master: 7.0, treble: 7.0, middle: 5.0, bass: 5.5, presence: 6.0,
-        compEnable: true, compVal: 5.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 1.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 2.5, delayFeedback: 3.0, delayLevel: 3.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.5, spSimEnable: true, spSimType: 'b22'
-    },
-    '43: Rockabilly Slapback': {
-        ampMode: 'Crunch 1', gain: 4.5, master: 6.5, treble: 7.0, middle: 6.0, bass: 5.5, presence: 6.5,
-        compEnable: false, compVal: 2.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 1.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: true, delayType: 'Tape', delayTime: 1.2, delayFeedback: 1.5, delayLevel: 4.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 4.5, spSimEnable: false, spSimType: 'Y12'
-    },
-    '44: Rotary Organ Sim': {
-        ampMode: 'Clean 2', gain: 3.0, master: 6.0, treble: 6.0, middle: 6.0, bass: 6.0, presence: 5.0,
-        compEnable: false, compVal: 2.0, modEnable: true, modType: 'Rotary', modSpeed: 7.0, modDepth: 8.0, modParam3: 5.0, modParam4: 7.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.0, spSimEnable: true, spSimType: 'b22'
-    },
-    '45: Shoegaze Reverb': {
-        ampMode: 'Drive 1', gain: 6.5, master: 5.5, treble: 6.0, middle: 6.0, bass: 6.5, presence: 5.5,
-        compEnable: true, compVal: 4.0, modEnable: true, modType: 'Chorus', modSpeed: 3.0, modDepth: 6.0, modParam3: 4.0, modParam4: 5.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 5.0, delayFeedback: 6.0, delayLevel: 6.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 9.5, spSimEnable: true, spSimType: 'b42'
-    },
-    '46: Smooth Jazz': {
-        ampMode: 'Clean 1', gain: 2.0, master: 7.0, treble: 5.0, middle: 6.5, bass: 6.5, presence: 4.5,
-        compEnable: true, compVal: 4.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 2.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 4.0, spSimEnable: true, spSimType: 'b22'
-    },
-    '47: Sparkle Clean': {
-        ampMode: 'Clean 1', gain: 2.2, master: 7.0, treble: 8.0, middle: 5.0, bass: 5.0, presence: 7.5,
-        compEnable: true, compVal: 4.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 2.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 4.0, spSimEnable: true, spSimType: 'b22'
-    },
-    '48: Stadium Rock': {
-        ampMode: 'Lead 1', gain: 7.8, master: 6.0, treble: 7.0, middle: 5.5, bass: 6.5, presence: 7.0,
-        compEnable: true, compVal: 4.0, modEnable: false, modType: 'Chorus', modSpeed: 2.0, modDepth: 3.0, modParam3: 2.0, modParam4: 3.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 4.0, delayFeedback: 5.0, delayLevel: 5.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 6.0, spSimEnable: true, spSimType: 'b42'
-    },
-    '49: Thrash Metal': {
-        ampMode: 'Lead 2', gain: 9.0, master: 5.0, treble: 8.5, middle: 3.5, bass: 8.0, presence: 9.0,
-        compEnable: true, compVal: 5.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 1.0, modParam3: 0.0, modParam4: 0.0,
-        delayEnable: false, delayType: 'Digital', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Plate', reverbLevel: 2.0, spSimEnable: true, spSimType: 'b42'
-    },
-    '50: Vintage Tremolo': {
-        ampMode: 'Drive 1', gain: 5.0, master: 6.0, treble: 6.0, middle: 6.5, bass: 6.0, presence: 5.0,
-        compEnable: false, compVal: 2.0, modEnable: true, modType: 'Tremolo', modSpeed: 6.5, modDepth: 7.5, modParam3: 6.0, modParam4: 7.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 3.0, delayFeedback: 2.5, delayLevel: 2.5,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 4.5, spSimEnable: false, spSimType: 'Y12'
-    },
-    'DG Clean Chorus': {
-        ampMode: 'Clean 1', gain: 2.5, master: 6.5, treble: 6.5, middle: 5.0, bass: 5.5, presence: 6.0,
-        compEnable: true, compVal: 4.0,
-        modEnable: true, modType: 'Chorus', modSpeed: 3.5, modDepth: 6.5, modParam3: 4.5, modParam4: 3.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 2.0, delayFeedback: 4.0, delayLevel: 3.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 4.0,
-        spSimEnable: true, spSimType: 'b22'
-    },
-    'Solo Lead Drive': {
-        ampMode: 'Lead 1', gain: 8.5, master: 4.0, treble: 8.0, middle: 4.0, bass: 7.0, presence: 7.5,
-        compEnable: true, compVal: 6.0,
-        modEnable: false, modType: 'Flanger', modSpeed: 4.0, modDepth: 6.0, modParam3: 5.0, modParam4: 4.0,
-        delayEnable: true, delayType: 'Digital', delayTime: 2.5, delayFeedback: 4.5, delayLevel: 4.0,
-        reverbEnable: true, reverbType: 'Plate', reverbLevel: 3.5,
-        spSimEnable: true, spSimType: 'b42'
-    },
-    'Vintage Blues': {
-        ampMode: 'Drive 2', gain: 5.0, master: 5.5, treble: 5.5, middle: 7.5, bass: 6.0, presence: 4.5,
-        compEnable: false, compVal: 5.0,
-        modEnable: true, modType: 'Tremolo', modSpeed: 6.0, modDepth: 5.5, modParam3: 7.0, modParam4: 5.0,
-        delayEnable: false, delayType: 'Tape', delayTime: 3.0, delayFeedback: 2.5, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 4.5,
-        spSimEnable: false, spSimType: 'Y12'
     }
 };
 
@@ -378,6 +90,10 @@ const DEFAULT_PRESETS = {
 // ============================================================================
 
 const dom = {
+    // Mobile menu
+    mobileMenuBtn: document.getElementById('mobileMenuBtn'),
+    mobileActionMenu: document.getElementById('mobileActionMenu'),
+
     // Tabs
     tabAmpBtn: document.getElementById('tabAmpBtn'),
     tabFxBtn: document.getElementById('tabFxBtn'),
@@ -560,13 +276,42 @@ function openConfirmModal({ title, message, buttons }) {
 }
 
 // ============================================================================
+// Mobile 3-dot action menu logic
+// ============================================================================
+
+if (dom.mobileMenuBtn && dom.mobileActionMenu) {
+    // Toggle the 3-dot menu and close the preset dropdown if open
+    dom.mobileMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('presetDropdownMenu')?.classList.add('hidden');
+        dom.mobileActionMenu.classList.toggle('hidden');
+    });
+
+    // Trigger the existing desktop button/input handlers when a mobile menu item is clicked
+    dom.mobileActionMenu.querySelectorAll('[data-proxy-click]').forEach((item) => {
+        item.addEventListener('click', () => {
+            const targetId = item.getAttribute('data-proxy-click');
+            dom.mobileActionMenu.classList.add('hidden');
+            document.getElementById(targetId)?.click();
+        });
+    });
+
+    // Close the 3-dot menu when tapping outside
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('#mobilePresetMenuWrapper')) {
+            dom.mobileActionMenu.classList.add('hidden');
+        }
+    });
+}
+
+// ============================================================================
 // Tab Navigation
 // ============================================================================
 
 function activateTab(activeTab) {
     const isAmp = activeTab === 'amp';
-    const activeClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg transition-all border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100';
-    const inactiveClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg transition-all border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200';
+    const activeClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100';
+    const inactiveClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200';
 
     if (dom.tabAmpContent) dom.tabAmpContent.classList.toggle('hidden', !isAmp);
     if (dom.tabFxContent) dom.tabFxContent.classList.toggle('hidden', isAmp);
@@ -673,7 +418,7 @@ function createKnobHTML(knob) {
     <div class="flex flex-col items-center" id="card-${knob.id}">
         <h3 class="text-xs font-black uppercase tracking-widest text-amber-100 -mb-2 lg:mb-1 font-brand">${knob.label}</h3>
         
-        <svg class="knob-svg w-32 h-32 select-none" viewBox="110 110 292 292" data-id="${knob.id}">
+        <svg class="knob-svg w-31 h-30 lg:w-37 lg:h-36 select-none" viewBox="110 110 292 292" data-id="${knob.id}">
             <ellipse class="knobShadow" cx="256" cy="256" rx="70" ry="70" style="fill: #303030; stroke: #202020; stroke-width: 4px;"/>
             <ellipse cx="256" cy="256" rx="45" ry="45" style="fill: #060606; stroke: #000000; stroke-width: 3px;"/>
             
