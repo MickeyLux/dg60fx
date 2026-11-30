@@ -128,13 +128,13 @@ function encodeEnum(bytes, idx, value, reverseMap, fallbackChar = "0") {
 
 // Recompute checksum at offset 146 so checksum + covered range stays invariant mod 128
 function updateChecksum(bytes) {
-  const chkIdx = OFFSETS.checksum;
-  let sum = 0;
-  for (let i = 1; i < bytes.length - 1; i++) {
-    if (i === chkIdx) continue;
-    sum = (sum + bytes[i]) & 0x7f;
-  }
-  bytes[chkIdx] = (-sum) & 0x7f;
+    const chkIdx = OFFSETS.checksum;
+    let sum = 0;
+    for (let i = 6; i < bytes.length - 2; i++) {
+        if (i === chkIdx) continue;
+        sum = (sum + bytes[i]) & 0x7f;
+    }
+    bytes[chkIdx] = (-sum) & 0x7f;
 }
 
 function sysExToJson(bytes) {
