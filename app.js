@@ -1055,6 +1055,17 @@ function initDropdownAndPresets() {
 // Application Bootstrap
 // ============================================================================
 
+const midiBridge = {
+    access: null,
+    input: null,
+    output: null,
+    autoReceive: true,
+    captureNextAsTemplate: false,
+    bulkActive: false,
+    bulkPackets: [],
+    bulkTimer: null
+};
+
 function initApp() {
     registerServiceWorker();
     initTabs();
@@ -1079,17 +1090,6 @@ initApp();
 // ============================================================================
 // Web MIDI SysEx Sync & Multi-Packet Bulk Backup
 // ============================================================================
-
-const midiBridge = {
-    access: null,
-    input: null,
-    output: null,
-    autoReceive: true,
-    captureNextAsTemplate: false,
-    bulkActive: false,
-    bulkPackets: [],
-    bulkTimer: null
-};
 
 function updateTemplateUi() {
     const badge = document.getElementById('templateBadge');
