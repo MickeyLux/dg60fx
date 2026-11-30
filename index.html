@@ -94,6 +94,9 @@
                             Delete Preset
                         </button>
                         <div class="my-1 border-t border-neutral-800"></div>
+                        <button type="button" data-proxy-click="quickSendMidiBtn" class="w-full px-3 py-2.5 text-left text-amber-300 hover:bg-neutral-800 flex items-center gap-2.5 font-semibold">
+                            <span>Send Patch (SysEx)</span>
+                        </button>
                         <button type="button" data-proxy-click="exportBtn" class="w-full px-3 py-2.5 text-left text-neutral-300 hover:bg-neutral-800 flex items-center gap-2.5">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -139,8 +142,11 @@
                 </div>
             </div>
 
-            <!-- Backup / Import Export (md+) -->
+            <!-- MIDI Quick Send & Backup / Import Export (md+) -->
             <div class="hidden md:flex gap-2 w-full lg:w-auto justify-end border-t lg:border-t-0 border-neutral-800 pt-3 lg:pt-0">
+                <button id="quickSendMidiBtn" title="Send current settings to Amp via SysEx" disabled class="bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-amber-300 border border-amber-700/50 px-3 py-2 rounded text-xs font-mono font-semibold transition-all flex items-center gap-1.5">
+                    <span>SEND SYSEX</span>
+                </button>
                 <button id="exportBtn" title="Export presets as JSON" class="bg-neutral-950 hover:bg-neutral-800 text-neutral-400 border border-neutral-700 px-3 py-2 rounded text-xs font-mono transition-all flex items-center justify-center">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -166,6 +172,10 @@
                 </button>
                 <button id="tabFxBtn" class="px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200">
                     EFFECTS & CAB SIM
+                </button>
+                <button id="tabMidiBtn" class="px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200 flex items-center gap-2">
+                    <span>MIDI &amp; BACKUP</span>
+                    <span id="midiTabDot" class="inline-block w-2 h-2 rounded-full bg-neutral-600" title="MIDI Disconnected"></span>
                 </button>
             </div>
 
@@ -449,6 +459,106 @@
                 </div>
             </div>
 
+            <!-- TAB 3: MIDI & BULK BACKUP -->
+            <div id="tabMidiContent" class="hidden bg-neutral-900/90 px-6 py-6 lg:py-8 rounded-xl border border-neutral-800 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)]">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                    <!-- Left Column: Web MIDI Connection & Single-Patch Sync -->
+                    <div class="bg-neutral-950/90 p-5 rounded-xl border border-neutral-800 space-y-4">
+                        <div class="flex items-center justify-between gap-2 border-b border-neutral-800 pb-3">
+                            <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">SINGLE PATCH SYSEX SYNC</h4>
+                            <span id="midiConnBadge" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-neutral-900 border border-neutral-700 text-neutral-400">Disconnected</span>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 items-center">
+                            <button type="button" id="connectMidiBtn" class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-mono font-bold text-xs px-3.5 py-2 rounded transition-all">
+                                Connect MIDI (SysEx)
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="midiInputSelect" class="block text-[11px] font-mono text-neutral-400 mb-1">MIDI IN (Receive From Amp)</label>
+                                <select id="midiInputSelect" disabled class="w-full bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2.5 rounded border border-neutral-700 disabled:opacity-50">
+                                    <option value="">-- Not connected --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="midiOutputSelect" class="block text-[11px] font-mono text-neutral-400 mb-1">MIDI OUT (Send To Amp)</label>
+                                <select id="midiOutputSelect" disabled class="w-full bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2.5 rounded border border-neutral-700 disabled:opacity-50">
+                                    <option value="">-- Not connected --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Reference 148-byte Template Status -->
+                        <div class="p-3.5 bg-neutral-900/90 rounded-lg border border-neutral-800 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-mono font-semibold text-neutral-200">148B Patch Template</span>
+                                <span id="templateBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-amber-700/50 text-amber-300">Not Saved</span>
+                            </div>
+                            <p id="templateInfoText" class="text-[11px] font-mono text-neutral-400 leading-relaxed">
+                                Required before sending patches. Load a captured 148-byte .syx dump or capture the next incoming single patch as your template.
+                            </p>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <label class="bg-neutral-800 hover:bg-neutral-700 text-amber-200 border border-neutral-700 font-mono text-xs px-3 py-1.5 rounded cursor-pointer transition-colors">
+                                    Load Template .syx
+                                    <input type="file" id="templateSyxInput" accept=".syx,.bin,application/octet-stream" class="hidden">
+                                </label>
+                                <button type="button" id="captureTemplateNextBtn" disabled class="bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 text-neutral-200 border border-neutral-700 font-mono text-xs px-3 py-1.5 rounded transition-colors">
+                                    Capture Next Dump as Template
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Send & Auto-Receive Controls -->
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <button type="button" id="sendPatchToAmpBtn" disabled class="bg-amber-600 hover:bg-amber-500 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 font-mono font-bold text-xs px-4 py-2.5 rounded transition-all">
+                                Send Current Settings to Amp
+                            </button>
+
+                            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-mono text-neutral-300">
+                                <input type="checkbox" id="autoReceivePatchCheckbox" checked class="accent-amber-500 w-4 h-4 rounded">
+                                <span>Auto-Display Incoming Patch Dump</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Multi-Packet Full Bulk Dump Backup -->
+                    <div class="bg-neutral-950/90 p-5 rounded-xl border border-neutral-800 flex flex-col justify-between space-y-4">
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between gap-2 border-b border-neutral-800 pb-3">
+                                <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">FULL AMP BULK BACKUP</h4>
+                                <span class="text-[11px] font-mono text-neutral-400">IndexedDB Offline Store</span>
+                            </div>
+
+                            <p class="text-[11px] font-mono text-neutral-400 leading-relaxed">
+                                Captures multi-packet bulk SysEx transfers (all patches &amp; global settings). Arm backup below, then start a Bulk Dump on the DG60FX-112.
+                            </p>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" id="bulkBackupLabelInput" placeholder="Backup Label (e.g. Live Rig 2026)" class="flex-1 min-w-[180px] bg-neutral-900 text-amber-200 font-mono text-xs px-3 py-2 rounded border border-neutral-700 focus:outline-none focus:border-amber-600 placeholder-neutral-600">
+                                <button type="button" id="startBulkBackupBtn" disabled class="bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 text-amber-300 border border-amber-600/50 font-mono font-semibold text-xs px-3.5 py-2 rounded transition-all">
+                                    Arm Bulk Backup
+                                </button>
+                            </div>
+
+                            <div id="bulkCaptureStatus" class="text-xs font-mono text-neutral-400 bg-neutral-900/80 border border-neutral-800 rounded px-3 py-2">
+                                Idle. Connect MIDI IN to record a full dump.
+                            </div>
+
+                            <div class="space-y-2">
+                                <div class="text-[11px] font-mono text-neutral-400 uppercase tracking-wider">Saved Full Backups</div>
+                                <div id="bulkBackupList" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                                    <div class="text-xs font-mono text-neutral-500">No bulk backups saved yet.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
             <!-- Status Message Banner -->
             <!--<div id="statusBanner" class="hidden mt-4 p-2.5 rounded-lg text-center text-xs font-mono transition-all"></div> -->
             <div id="floatingAlert" role="alert" aria-live="polite" class="px-4 py-3 rounded shadow-[0_12px_30px_rgba(0,0,0,0.85)] text-xs font-mono flex items-center gap-3 border">
@@ -474,6 +584,7 @@
             </div>
         </div>
     </div>
+    <script src="sysex.js" defer></script>
     <script src="app.js" defer></script>
 </body>
 </html>

@@ -97,8 +97,10 @@ const dom = {
     // Tabs
     tabAmpBtn: document.getElementById('tabAmpBtn'),
     tabFxBtn: document.getElementById('tabFxBtn'),
+    tabMidiBtn: document.getElementById('tabMidiBtn'),
     tabAmpContent: document.getElementById('tabAmpContent'),
     tabFxContent: document.getElementById('tabFxContent'),
+    tabMidiContent: document.getElementById('tabMidiContent'),
 
     // Amp mode rotary switch
     controlsContainer: document.getElementById('controlsContainer'),
@@ -310,13 +312,21 @@ if (dom.mobileMenuBtn && dom.mobileActionMenu) {
 
 function activateTab(activeTab) {
     const isAmp = activeTab === 'amp';
-    const activeClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100';
+    const isFx = activeTab === 'fx';
+    const isMidi = activeTab === 'midi';
+
+    const activeAmpFxClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100';
+    const activeMidiClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-amber-600/50 bg-neutral-900 text-amber-200 flex items-center gap-2';
     const inactiveClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200';
+    const inactiveMidiClasses = `${inactiveClasses} flex items-center gap-2`;
 
     if (dom.tabAmpContent) dom.tabAmpContent.classList.toggle('hidden', !isAmp);
-    if (dom.tabFxContent) dom.tabFxContent.classList.toggle('hidden', isAmp);
-    if (dom.tabAmpBtn) dom.tabAmpBtn.className = isAmp ? activeClasses : inactiveClasses;
-    if (dom.tabFxBtn) dom.tabFxBtn.className = isAmp ? inactiveClasses : activeClasses;
+    if (dom.tabFxContent) dom.tabFxContent.classList.toggle('hidden', !isFx);
+    if (dom.tabMidiContent) dom.tabMidiContent.classList.toggle('hidden', !isMidi);
+
+    if (dom.tabAmpBtn) dom.tabAmpBtn.className = isAmp ? activeAmpFxClasses : inactiveClasses;
+    if (dom.tabFxBtn) dom.tabFxBtn.className = isFx ? activeAmpFxClasses : inactiveClasses;
+    if (dom.tabMidiBtn) dom.tabMidiBtn.className = isMidi ? activeMidiClasses : inactiveMidiClasses;
 }
 
 function initTabs() {
@@ -325,6 +335,9 @@ function initTabs() {
     }
     if (dom.tabFxBtn) {
         dom.tabFxBtn.addEventListener('click', () => activateTab('fx'));
+    }
+    if (dom.tabMidiBtn) {
+        dom.tabMidiBtn.addEventListener('click', () => activateTab('midi'));
     }
 }
 
@@ -1052,6 +1065,7 @@ function initApp() {
 
     updateModLabels();
     refreshPresetSuggestions();
+    initMidiBridge();
 
     const initialKeys = Object.keys(loadLibraryFromStorage());
     if (initialKeys.length > 0 && dom.presetNameInput) {
@@ -1061,3 +1075,367 @@ function initApp() {
 }
 
 initApp();
+
+// ============================================================================
+// Web MIDI SysEx Sync & Multi-Packet Bulk Backup
+// ============================================================================
+
+const midiBridge = {
+    access: null,
+    input: null,
+    output: null,
+    autoReceive: true,
+    captureNextAsTemplate: false,
+    bulkActive: false,
+    bulkPackets: [],
+    bulkTimer: null
+};
+
+function updateTemplateUi() {
+    const badge = document.getElementById('templateBadge');
+    const info = document.getElementById('templateInfoText');
+    const sendBtn = document.getElementById('sendPatchToAmpBtn');
+    const quickSendBtn = document.getElementById('quickSendMidiBtn');
+
+    const rec = window.DG60SysEx?.loadTemplateRecord();
+    const hasOut = Boolean(midiBridge.output);
+    const hasTemplate = Boolean(rec);
+
+    if (sendBtn) sendBtn.disabled = !(hasOut && hasTemplate);
+    if (quickSendBtn) quickSendBtn.disabled = !(hasOut && hasTemplate);
+
+    if (!badge || !info) return;
+    if (!rec) {
+        badge.textContent = 'Not Saved';
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-amber-700/50 text-amber-300';
+        info.textContent = 'Required before sending patches. Load a captured 148-byte .syx dump or capture the next incoming single patch as your template.';
+    } else {
+        badge.textContent = `Saved (${rec.length}B)`;
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-teal-950/80 border border-teal-700 text-teal-300';
+        info.textContent = `Stored in localStorage (${rec.source}, ${new Date(rec.savedAt).toLocaleString()}).`;
+    }
+}
+
+function sendCurrentPatchViaSysEx() {
+    if (!midiBridge.output) {
+        showStatus('Connect and select a MIDI Output first.', 'error');
+        return;
+    }
+    const templateBytes = window.DG60SysEx?.loadTemplateBytes();
+    if (!templateBytes) {
+        showStatus('Load or capture a 148-byte patch template first.', 'error');
+        return;
+    }
+    try {
+        const packet = window.DG60SysEx.jsonToSysEx(getCurrentSettings(), templateBytes);
+        midiBridge.output.send(packet);
+        showStatus(`Sent ${packet.length}-byte patch dump to amp.`);
+    } catch (err) {
+        showStatus(`SysEx send failed: ${err.message}`, 'error');
+    }
+}
+
+async function finalizeBulkCapture() {
+    if (!midiBridge.bulkActive) return;
+    midiBridge.bulkActive = false;
+    clearTimeout(midiBridge.bulkTimer);
+    midiBridge.bulkTimer = null;
+
+    const bulkBtn = document.getElementById('startBulkBackupBtn');
+    const statusEl = document.getElementById('bulkCaptureStatus');
+    const labelInput = document.getElementById('bulkBackupLabelInput');
+
+    if (bulkBtn) bulkBtn.textContent = 'Arm Bulk Backup';
+
+    if (midiBridge.bulkPackets.length === 0) {
+        if (statusEl) statusEl.textContent = 'No SysEx packets captured.';
+        showStatus('No bulk SysEx packets received.', 'error');
+        return;
+    }
+
+    const label = (labelInput?.value || '').trim() || `DG60FX Full Backup (${new Date().toLocaleDateString()})`;
+
+    try {
+        const saved = await window.DG60SysEx.saveBulkBackup(midiBridge.bulkPackets, label);
+        if (statusEl) {
+            statusEl.textContent = `Saved "${saved.label}": ${saved.packetCount} packets (${saved.totalBytes} bytes).`;
+        }
+        showStatus(`Full backup saved (${saved.packetCount} packets, ${saved.totalBytes}B).`);
+        await renderBulkBackupList();
+    } catch (err) {
+        if (statusEl) statusEl.textContent = `Save error: ${err.message}`;
+        showStatus(`Failed to save bulk backup: ${err.message}`, 'error');
+    } finally {
+        midiBridge.bulkPackets = [];
+    }
+}
+
+function handleIncomingMidiMessage(event) {
+    const data = event.data;
+    if (!data || data[0] !== 0xf0) return;
+
+    // 1. Multi-packet bulk dump capture mode
+    if (midiBridge.bulkActive) {
+        midiBridge.bulkPackets.push(new Uint8Array(data));
+        const totalBytes = midiBridge.bulkPackets.reduce((sum, p) => sum + p.length, 0);
+        const statusEl = document.getElementById('bulkCaptureStatus');
+        if (statusEl) {
+            statusEl.textContent = `Capturing stream: ${midiBridge.bulkPackets.length} packets (${totalBytes} bytes)...`;
+        }
+        clearTimeout(midiBridge.bulkTimer);
+        midiBridge.bulkTimer = setTimeout(finalizeBulkCapture, 1500);
+        return;
+    }
+
+    // 2. Single-patch dump (148 bytes, F0 ... F7)
+    if (data.length === 148 && data[data.length - 1] === 0xf7) {
+        const u8 = new Uint8Array(data);
+
+        if (midiBridge.captureNextAsTemplate) {
+            midiBridge.captureNextAsTemplate = false;
+            const capBtn = document.getElementById('captureTemplateNextBtn');
+            if (capBtn) capBtn.textContent = 'Capture Next Dump as Template';
+            try {
+                window.DG60SysEx.saveTemplateBytes(u8, 'MIDI IN');
+                updateTemplateUi();
+                showStatus('Captured 148-byte patch as reference template!');
+            } catch (err) {
+                showStatus(err.message, 'error');
+            }
+        }
+
+        if (midiBridge.autoReceive) {
+            const decoded = window.DG60SysEx.sysExToJson(u8);
+            applyMotorizedSettings(decoded);
+            if (dom.presetNameInput && !dom.presetNameInput.value.trim()) {
+                dom.presetNameInput.value = 'Amp Dump';
+            }
+            showStatus(`Received single patch from amp (${decoded.ampMode}).`);
+        }
+    }
+}
+
+function bindSelectedMidiInput() {
+    if (!midiBridge.access) return;
+    for (const inp of midiBridge.access.inputs.values()) {
+        inp.onmidimessage = null;
+    }
+    const inSelect = document.getElementById('midiInputSelect');
+    midiBridge.input = inSelect ? midiBridge.access.inputs.get(inSelect.value) || null : null;
+    if (midiBridge.input) {
+        midiBridge.input.onmidimessage = handleIncomingMidiMessage;
+    }
+}
+
+function bindSelectedMidiOutput() {
+    if (!midiBridge.access) return;
+    const outSelect = document.getElementById('midiOutputSelect');
+    midiBridge.output = outSelect ? midiBridge.access.outputs.get(outSelect.value) || null : null;
+    updateTemplateUi();
+}
+
+function refreshMidiPorts() {
+    if (!midiBridge.access) return;
+    const inSelect = document.getElementById('midiInputSelect');
+    const outSelect = document.getElementById('midiOutputSelect');
+    const bulkBtn = document.getElementById('startBulkBackupBtn');
+    const capBtn = document.getElementById('captureTemplateNextBtn');
+    const connBadge = document.getElementById('midiConnBadge');
+    const tabDot = document.getElementById('midiTabDot');
+
+    const inputs = Array.from(midiBridge.access.inputs.values());
+    const outputs = Array.from(midiBridge.access.outputs.values());
+
+    if (inSelect) {
+        inSelect.innerHTML = inputs.length
+            ? inputs.map((i) => `<option value="${i.id}">${i.name || 'MIDI Input'}</option>`).join('')
+            : '<option value="">-- No MIDI Input --</option>';
+        inSelect.disabled = inputs.length === 0;
+    }
+    if (outSelect) {
+        outSelect.innerHTML = outputs.length
+            ? outputs.map((o) => `<option value="${o.id}">${o.name || 'MIDI Output'}</option>`).join('')
+            : '<option value="">-- No MIDI Output --</option>';
+        outSelect.disabled = outputs.length === 0;
+    }
+    if (bulkBtn) bulkBtn.disabled = inputs.length === 0;
+    if (capBtn) capBtn.disabled = inputs.length === 0;
+
+    if (connBadge) {
+        connBadge.textContent = `Connected (${inputs.length} IN / ${outputs.length} OUT)`;
+        connBadge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-teal-950/80 border border-teal-700 text-teal-300';
+    }
+    if (tabDot) {
+        tabDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+        tabDot.title = 'MIDI Connected';
+    }
+
+    bindSelectedMidiInput();
+    bindSelectedMidiOutput();
+}
+
+async function renderBulkBackupList() {
+    const listEl = document.getElementById('bulkBackupList');
+    if (!listEl || !window.DG60SysEx) return;
+    try {
+        const items = await window.DG60SysEx.getAllBulkBackups();
+        if (!items.length) {
+            listEl.innerHTML = '<div class="text-xs font-mono text-neutral-500">No bulk backups saved yet.</div>';
+            return;
+        }
+        listEl.innerHTML = items.map((item) => `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono bg-neutral-900 border border-neutral-800 rounded px-3 py-2">
+                <div class="min-w-0">
+                    <div class="text-amber-200 truncate">${item.label}</div>
+                    <div class="text-[11px] text-neutral-400">${item.packetCount} packets · ${item.totalBytes} bytes · ${new Date(item.createdAt).toLocaleString()}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-download-backup="${item.id}" class="bg-neutral-800 hover:bg-neutral-700 text-amber-200 border border-neutral-700 px-2.5 py-1 rounded text-[11px]">.syx</button>
+                    <button type="button" data-delete-backup="${item.id}" class="bg-red-950/60 hover:bg-red-900 text-red-300 border border-red-800/50 px-2 py-1 rounded text-[11px]">Del</button>
+                </div>
+            </div>
+        `).join('');
+    } catch (err) {
+        listEl.innerHTML = `<div class="text-xs font-mono text-red-400">IndexedDB error: ${err.message}</div>`;
+    }
+}
+
+function initMidiBridge() {
+    const connectBtn = document.getElementById('connectMidiBtn');
+    const inSelect = document.getElementById('midiInputSelect');
+    const outSelect = document.getElementById('midiOutputSelect');
+    const sendBtn = document.getElementById('sendPatchToAmpBtn');
+    const quickSendBtn = document.getElementById('quickSendMidiBtn');
+    const autoRecvCheckbox = document.getElementById('autoReceivePatchCheckbox');
+    const templateFileInput = document.getElementById('templateSyxInput');
+    const captureTemplateBtn = document.getElementById('captureTemplateNextBtn');
+    const bulkBtn = document.getElementById('startBulkBackupBtn');
+    const listEl = document.getElementById('bulkBackupList');
+
+    updateTemplateUi();
+    renderBulkBackupList();
+
+    if (autoRecvCheckbox) {
+        midiBridge.autoReceive = autoRecvCheckbox.checked;
+        autoRecvCheckbox.addEventListener('change', () => {
+            midiBridge.autoReceive = autoRecvCheckbox.checked;
+        });
+    }
+
+    if (connectBtn) {
+        connectBtn.addEventListener('click', async () => {
+            if (!navigator.requestMIDIAccess) {
+                showStatus('Web MIDI is not supported in this browser.', 'error');
+                return;
+            }
+            try {
+                midiBridge.access = await navigator.requestMIDIAccess({ sysex: true });
+                midiBridge.access.onstatechange = refreshMidiPorts;
+                refreshMidiPorts();
+                showStatus('Web MIDI (SysEx) enabled.');
+            } catch (err) {
+                showStatus(`MIDI error: ${err.message}`, 'error');
+            }
+        });
+    }
+
+    if (inSelect) inSelect.addEventListener('change', bindSelectedMidiInput);
+    if (outSelect) outSelect.addEventListener('change', bindSelectedMidiOutput);
+    if (sendBtn) sendBtn.addEventListener('click', sendCurrentPatchViaSysEx);
+    if (quickSendBtn) quickSendBtn.addEventListener('click', sendCurrentPatchViaSysEx);
+
+    if (captureTemplateBtn) {
+        captureTemplateBtn.addEventListener('click', () => {
+            midiBridge.captureNextAsTemplate = !midiBridge.captureNextAsTemplate;
+            captureTemplateBtn.textContent = midiBridge.captureNextAsTemplate
+                ? 'Waiting for Single Dump...'
+                : 'Capture Next Dump as Template';
+            if (midiBridge.captureNextAsTemplate) {
+                showStatus('Trigger a single patch dump on the amp to save it as template.');
+            }
+        });
+    }
+
+    if (templateFileInput) {
+        templateFileInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const rec = window.DG60SysEx.saveTemplateBytes(new Uint8Array(reader.result), file.name);
+                    updateTemplateUi();
+                    showStatus(`Saved ${rec.length}-byte template from "${file.name}".`);
+                } catch (err) {
+                    showStatus(err.message, 'error');
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    if (bulkBtn) {
+        bulkBtn.addEventListener('click', () => {
+            if (midiBridge.bulkActive) {
+                finalizeBulkCapture();
+            } else {
+                midiBridge.bulkActive = true;
+                midiBridge.bulkPackets = [];
+                bulkBtn.textContent = 'Finish Bulk Backup';
+                const statusEl = document.getElementById('bulkCaptureStatus');
+                if (statusEl) {
+                    statusEl.textContent = 'Armed: start full Bulk Dump on the amp now...';
+                }
+                showStatus('Bulk backup armed. Trigger full dump on the DG60FX.');
+            }
+        });
+    }
+
+    if (listEl) {
+        listEl.addEventListener('click', async (e) => {
+            const dlId = e.target.getAttribute('data-download-backup');
+            const delId = e.target.getAttribute('data-delete-backup');
+
+            if (dlId) {
+                const all = await window.DG60SysEx.getAllBulkBackups();
+                const found = all.find((item) => item.id === Number(dlId));
+                if (!found) return;
+                const blob = window.DG60SysEx.buildBulkSyxBlob(found);
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `dg60fx-bulk-backup-${found.id}.syx`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                showStatus(`Exported "${found.label}" (.syx).`);
+            } else if (delId) {
+                const confirmed = await openConfirmModal({
+                    title: 'Delete Bulk Backup',
+                    message: 'Delete this stored full amp bulk backup from local storage?',
+                    buttons: [
+                        {
+                            label: 'Cancel',
+                            value: 'cancel',
+                            cancel: true,
+                            className: 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-700 font-mono text-xs px-3.5 py-2 rounded transition-all'
+                        },
+                        {
+                            label: 'Delete',
+                            value: 'delete',
+                            className: 'bg-red-900/80 hover:bg-red-800 text-red-200 border border-red-700 font-mono text-xs font-semibold px-3.5 py-2 rounded transition-all'
+                        }
+                    ]
+                });
+                if (confirmed === 'delete') {
+                    await window.DG60SysEx.deleteBulkBackup(Number(delId));
+                    await renderBulkBackupList();
+                    showStatus('Bulk backup deleted.');
+                }
+            }
+        });
+    }
+}
