@@ -316,7 +316,7 @@ function activateTab(activeTab) {
     const isMidi = activeTab === 'midi';
 
     const activeAmpFxClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100';
-    const activeMidiClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-amber-600/50 bg-neutral-900 text-amber-200 flex items-center gap-2';
+    const activeMidiClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100 flex items-center gap-2';
     const inactiveClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200';
     const inactiveMidiClasses = `${inactiveClasses} flex items-center gap-2`;
 

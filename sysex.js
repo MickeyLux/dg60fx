@@ -93,6 +93,44 @@ const REVERSE_ENUMS = {
   spSimType: invertMap(ENUM_MAPS.spSimType)
 };
 
+function valueToRawMidpoint(value) {
+  const clamped = Math.max(0, Math.min(10, Number(value) || 0));
+  const tenths = Math.round(clamped * 10);
+
+  if (tenths === 0) return 0;
+  if (tenths === 100) return 255;
+
+  const raw = Math.round(((tenths + 0.5) / 101) * 255);
+  return Math.max(0, Math.min(255, raw));
+}
+
+function decodeScale10(bytes, [hiIdx, loIdx]) {
+  if (!bytes || hiIdx < 0 || loIdx >= bytes.length) return 0;
+
+  const hexPair = String.fromCharCode(bytes[hiIdx], bytes[loIdx]);
+  const raw = parseInt(hexPair, 16);
+
+  if (Number.isNaN(raw)) return 0;
+  if (raw <= 0) return 0;
+  if (raw >= 255) return 10;
+
+  const tenths = Math.floor(((raw + 0.5) / 256) * 101);
+  const clampedTenths = Math.max(0, Math.min(100, tenths));
+
+  return Math.round(clampedTenths) / 10;
+}
+
+function encodeScale10(bytes, [hiIdx, loIdx], value) {
+  if (!bytes || hiIdx < 0 || loIdx >= bytes.length) return;
+
+  const raw = valueToRawMidpoint(value);
+  const hexPair = raw.toString(16).padStart(2, "0").toUpperCase();
+
+  bytes[hiIdx] = hexPair.charCodeAt(0);
+  bytes[loIdx] = hexPair.charCodeAt(1);
+}
+
+/*
 function decodeScale10(bytes, [hiIdx, loIdx]) {
   const hexPair = String.fromCharCode(bytes[hiIdx], bytes[loIdx]);
   const raw = parseInt(hexPair, 16);
@@ -107,6 +145,7 @@ function encodeScale10(bytes, [hiIdx, loIdx], value) {
   bytes[hiIdx] = hexPair.charCodeAt(0);
   bytes[loIdx] = hexPair.charCodeAt(1);
 }
+*/
 
 function decodeBool(bytes, idx) {
   return bytes[idx] === 0x31; // '1'
