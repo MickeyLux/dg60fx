@@ -12,7 +12,7 @@ const STORAGE_KEY = 'dg_presets_v5';
 const AUTO_HIDE_MS = 3000;
 const MIN_KNOB_ANGLE = 210;
 const MAX_KNOB_ANGLE = 510;
-const KNOB_DRAG_SENSITIVITY = 0.05;
+const KNOB_RAW_DRAG_SENSITIVITY = 1.25; // ~204 px drag spans full 0..255 raw range
 const AMP_DRAG_STEP_PX = 25;
 const MOTOR_ANIMATION_DURATION_MS = 650;
 
@@ -86,6 +86,67 @@ const DEFAULT_PRESETS = {
 };
 
 // ============================================================================
+// Raw (0..255) <-> Decimal (0.0..10.0) Conversion Helpers
+// ============================================================================
+
+function clampRawByte(raw) {
+    return Math.max(0, Math.min(255, Math.round(Number(raw) || 0)));
+}
+
+function clampDecimalValue(val) {
+    return Math.max(0, Math.min(10, Number(val) || 0));
+}
+
+function rawToDecimalDisplay(raw) {
+    if (window.DG60SysEx?.rawToDisplay10) {
+        return window.DG60SysEx.rawToDisplay10(raw);
+    }
+    const r = clampRawByte(raw);
+    if (r <= 0) return 0;
+    if (r >= 255) return 10;
+    return Math.floor((r * 100) / 255) / 10;
+}
+
+function decimalToRawMidpoint(decimalVal) {
+    if (window.DG60SysEx?.display10ToRaw) {
+        return window.DG60SysEx.display10ToRaw(decimalVal);
+    }
+    const clamped = clampDecimalValue(decimalVal);
+    const tenths = Math.round(clamped * 10);
+    if (tenths <= 0) return 0;
+    if (tenths >= 100) return 255;
+    return clampRawByte(Math.round(((tenths + 0.5) / 100) * 255));
+}
+
+function toRawDecimalTuple(raw) {
+    const r = clampRawByte(raw);
+    return [r, rawToDecimalDisplay(r)];
+}
+
+/**
+ * Resolves either [rawByte, displayDecimal] or a plain decimal number (e.g. 4.9 or 10)
+ * into a [rawByte, displayDecimal] tuple.
+ */
+function resolvePresetScale10Tuple(entry, fallbackDecimal = 0) {
+    if (window.DG60SysEx?.normalizeScale10Entry) {
+        return window.DG60SysEx.normalizeScale10Entry(entry, fallbackDecimal);
+    }
+    if (Array.isArray(entry) && entry.length > 0) {
+        const raw = clampRawByte(entry[0]);
+        const dec = typeof entry[1] === 'number' && !Number.isNaN(entry[1])
+            ? Math.round(clampDecimalValue(entry[1]) * 10) / 10
+            : rawToDecimalDisplay(raw);
+        return [raw, dec];
+    }
+    if (typeof entry === 'number' && !Number.isNaN(entry)) {
+        const raw = decimalToRawMidpoint(entry);
+        return [raw, Math.round(clampDecimalValue(entry) * 10) / 10];
+    }
+    const raw = decimalToRawMidpoint(fallbackDecimal);
+    return [raw, rawToDecimalDisplay(raw)];
+}
+
+// ============================================================================
 // DOM References & Application State
 // ============================================================================
 
@@ -97,8 +158,10 @@ const dom = {
     // Tabs
     tabAmpBtn: document.getElementById('tabAmpBtn'),
     tabFxBtn: document.getElementById('tabFxBtn'),
+    tabMidiBtn: document.getElementById('tabMidiBtn'),
     tabAmpContent: document.getElementById('tabAmpContent'),
     tabFxContent: document.getElementById('tabFxContent'),
+    tabMidiContent: document.getElementById('tabMidiContent'),
 
     // Amp mode rotary switch
     controlsContainer: document.getElementById('controlsContainer'),
@@ -310,13 +373,21 @@ if (dom.mobileMenuBtn && dom.mobileActionMenu) {
 
 function activateTab(activeTab) {
     const isAmp = activeTab === 'amp';
-    const activeClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100';
+    const isFx = activeTab === 'fx';
+    const isMidi = activeTab === 'midi';
+
+    const activeAmpFxClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100';
+    const activeMidiClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100 flex items-center gap-2';
     const inactiveClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200';
+    const inactiveMidiClasses = `${inactiveClasses} flex items-center gap-2`;
 
     if (dom.tabAmpContent) dom.tabAmpContent.classList.toggle('hidden', !isAmp);
-    if (dom.tabFxContent) dom.tabFxContent.classList.toggle('hidden', isAmp);
-    if (dom.tabAmpBtn) dom.tabAmpBtn.className = isAmp ? activeClasses : inactiveClasses;
-    if (dom.tabFxBtn) dom.tabFxBtn.className = isAmp ? inactiveClasses : activeClasses;
+    if (dom.tabFxContent) dom.tabFxContent.classList.toggle('hidden', !isFx);
+    if (dom.tabMidiContent) dom.tabMidiContent.classList.toggle('hidden', !isMidi);
+
+    if (dom.tabAmpBtn) dom.tabAmpBtn.className = isAmp ? activeAmpFxClasses : inactiveClasses;
+    if (dom.tabFxBtn) dom.tabFxBtn.className = isFx ? activeAmpFxClasses : inactiveClasses;
+    if (dom.tabMidiBtn) dom.tabMidiBtn.className = isMidi ? activeMidiClasses : inactiveMidiClasses;
 }
 
 function initTabs() {
@@ -326,10 +397,13 @@ function initTabs() {
     if (dom.tabFxBtn) {
         dom.tabFxBtn.addEventListener('click', () => activateTab('fx'));
     }
+    if (dom.tabMidiBtn) {
+        dom.tabMidiBtn.addEventListener('click', () => activateTab('midi'));
+    }
 }
 
 // ============================================================================
-// Amp Mode Selector & Continuous Knobs
+// Amp Mode Selector & Continuous Knobs (Full 0..255 Raw Resolution)
 // ============================================================================
 
 function setAmpModeByIndex(index) {
@@ -449,12 +523,8 @@ function createKnobHTML(knob) {
     `;
 }
 
-function clampKnobValue(val) {
-    return Math.max(0, Math.min(10, val));
-}
-
-function valueToAngle(val) {
-    return MIN_KNOB_ANGLE + (clampKnobValue(val) / 10) * (MAX_KNOB_ANGLE - MIN_KNOB_ANGLE);
+function rawToAngle(raw) {
+    return MIN_KNOB_ANGLE + (clampRawByte(raw) / 255) * (MAX_KNOB_ANGLE - MIN_KNOB_ANGLE);
 }
 
 function initKnobs() {
@@ -471,25 +541,45 @@ function initKnobs() {
         const svgText = card.querySelector('.svgValueText');
         const svg = card.querySelector('.knob-svg');
         let motorAnimationTimer = null;
+        let currentRaw = decimalToRawMidpoint(knob.initial);
 
-        const updateGauge = (val) => {
-            pointer.style.transform = `rotate(${valueToAngle(val)}deg)`;
+        const updateGaugeFromRaw = (raw) => {
+            pointer.style.transform = `rotate(${rawToAngle(raw)}deg)`;
         };
 
-        const setValue = (val) => {
-            const clamped = clampKnobValue(val);
+        // Sets exact raw byte (0..255) and updates text field via amp floor mapping
+        const setRawValue = (raw) => {
+            currentRaw = clampRawByte(raw);
             pointer.classList.remove('motorized-moving');
-            input.value = clamped.toFixed(1);
-            updateGauge(clamped);
+            const mappedDecimal = rawToDecimalDisplay(currentRaw);
+            input.value = mappedDecimal.toFixed(1);
+            if (svgText) {
+                svgText.textContent = mappedDecimal.toFixed(1);
+            }
+            updateGaugeFromRaw(currentRaw);
         };
 
-        const setMotorizedValue = (targetVal, duration = MOTOR_ANIMATION_DURATION_MS) => {
-            const clampedTarget = clampKnobValue(targetVal);
-            const startVal = parseFloat(input.value) || 0;
+        // Applies inverse mapping (decimal -> midpoint raw) only on manual text input
+        const setDecimalFromInput = (val, formatInput = true) => {
+            const clampedDec = clampDecimalValue(val);
+            currentRaw = decimalToRawMidpoint(clampedDec);
+            pointer.classList.remove('motorized-moving');
+            if (formatInput) {
+                input.value = clampedDec.toFixed(1);
+            }
+            if (svgText) {
+                svgText.textContent = clampedDec.toFixed(1);
+            }
+            updateGaugeFromRaw(currentRaw);
+        };
+
+        const setMotorizedTuple = (entry, duration = MOTOR_ANIMATION_DURATION_MS) => {
+            const [targetRaw, targetDisplay] = resolvePresetScale10Tuple(entry, knob.initial);
+            const startRaw = currentRaw;
             const startTime = performance.now();
 
             pointer.classList.add('motorized-moving');
-            pointer.style.transform = `rotate(${valueToAngle(clampedTarget)}deg)`;
+            pointer.style.transform = `rotate(${rawToAngle(targetRaw)}deg)`;
 
             if (motorAnimationTimer) {
                 cancelAnimationFrame(motorAnimationTimer);
@@ -499,49 +589,65 @@ function initKnobs() {
                 const elapsed = now - startTime;
                 const progress = Math.min(elapsed / duration, 1);
                 const easeProgress = 1 - Math.pow(1 - progress, 3);
-                const currentVal = startVal + (clampedTarget - startVal) * easeProgress;
+                const stepRaw = clampRawByte(startRaw + (targetRaw - startRaw) * easeProgress);
+                const stepDecimal = rawToDecimalDisplay(stepRaw);
 
-                input.value = currentVal.toFixed(1);
+                currentRaw = stepRaw;
+                input.value = stepDecimal.toFixed(1);
                 if (svgText) {
-                    svgText.textContent = currentVal.toFixed(1);
+                    svgText.textContent = stepDecimal.toFixed(1);
                 }
 
                 if (progress < 1) {
                     motorAnimationTimer = requestAnimationFrame(animateMotorStep);
                 } else {
                     pointer.classList.remove('motorized-moving');
-                    setValue(clampedTarget);
+                    currentRaw = targetRaw;
+                    input.value = targetDisplay.toFixed(1);
+                    if (svgText) {
+                        svgText.textContent = targetDisplay.toFixed(1);
+                    }
+                    updateGaugeFromRaw(currentRaw);
                 }
             };
 
             motorAnimationTimer = requestAnimationFrame(animateMotorStep);
         };
 
-        const getValue = () => parseFloat(input.value) || 0;
+        const getRaw = () => currentRaw;
+        const getTuple = () => toRawDecimalTuple(currentRaw);
 
-        state.knobRefs[knob.id] = { setValue, setMotorizedValue, getValue };
+        state.knobRefs[knob.id] = {
+            setRawValue,
+            setDecimalFromInput,
+            setMotorizedTuple,
+            getRaw,
+            getTuple
+        };
 
+        // Manual text input -> inverse mapping (decimal -> raw)
         input.addEventListener('input', () => {
             const val = parseFloat(input.value);
             if (!isNaN(val)) {
-                updateGauge(val);
+                setDecimalFromInput(val, false);
             }
         });
 
         input.addEventListener('blur', () => {
             const val = parseFloat(input.value);
-            setValue(isNaN(val) ? 0 : val);
+            setDecimalFromInput(isNaN(val) ? 0 : val, true);
         });
 
+        // Pointer drag -> full 256-step raw resolution
         let isDragging = false;
         let startY = 0;
-        let startVal = 0;
+        let startRaw = 0;
 
         const onMove = (e) => {
             if (!isDragging) return;
             const currentY = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0].clientY);
             const deltaY = startY - currentY;
-            setValue(startVal + (deltaY * KNOB_DRAG_SENSITIVITY));
+            setRawValue(startRaw + deltaY * KNOB_RAW_DRAG_SENSITIVITY);
         };
 
         const onEnd = () => {
@@ -555,7 +661,7 @@ function initKnobs() {
         const onStart = (e) => {
             isDragging = true;
             startY = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0].clientY);
-            startVal = getValue();
+            startRaw = getRaw();
             pointer.classList.remove('motorized-moving');
             document.addEventListener('mousemove', onMove);
             document.addEventListener('mouseup', onEnd);
@@ -566,13 +672,14 @@ function initKnobs() {
         svg.addEventListener('mousedown', onStart);
         svg.addEventListener('touchstart', onStart, { passive: true });
 
+        // Mouse wheel on pointer -> +/- 1 raw byte step
         svg.addEventListener('wheel', (e) => {
             e.preventDefault();
-            const change = e.deltaY < 0 ? 0.1 : -0.1;
-            setValue(getValue() + change);
+            const deltaRaw = e.deltaY < 0 ? 1 : -1;
+            setRawValue(getRaw() + deltaRaw);
         }, { passive: false });
 
-        setValue(knob.initial);
+        setRawValue(currentRaw);
     });
 }
 
@@ -589,9 +696,30 @@ function updateModLabels() {
 
 function bindSliderDisplay(slider, display) {
     if (!slider || !display) return;
+    slider.dataset.raw = String(decimalToRawMidpoint(parseFloat(slider.value) || 0));
     slider.addEventListener('input', () => {
-        display.textContent = parseFloat(slider.value).toFixed(1);
+        const dec = clampDecimalValue(parseFloat(slider.value));
+        const raw = decimalToRawMidpoint(dec);
+        slider.dataset.raw = String(raw);
+        display.textContent = dec.toFixed(1);
     });
+}
+
+function getSliderTuple(slider) {
+    if (!slider) return [0, 0];
+    if (slider.dataset.raw !== undefined) {
+        return toRawDecimalTuple(slider.dataset.raw);
+    }
+    const raw = decimalToRawMidpoint(parseFloat(slider.value) || 0);
+    return toRawDecimalTuple(raw);
+}
+
+function setSliderFromPreset(slider, label, entry) {
+    if (entry === undefined || !slider || !label) return;
+    const [raw, dec] = resolvePresetScale10Tuple(entry, 0);
+    slider.dataset.raw = String(raw);
+    slider.value = dec.toFixed(1);
+    label.textContent = dec.toFixed(1);
 }
 
 function initEffectsControls() {
@@ -611,7 +739,7 @@ function initEffectsControls() {
 }
 
 // ============================================================================
-// Storage & Preset Serialization
+// Storage & Preset Serialization ([raw, decimal] Tuple Format)
 // ============================================================================
 
 function loadLibraryFromStorage() {
@@ -642,39 +770,32 @@ function getCurrentSettings() {
     const settings = {
         ampMode: AMP_MODES[state.currentAmpIndex].name,
         compEnable: dom.fxCompEnable ? dom.fxCompEnable.checked : false,
-        compVal: dom.fxComp ? parseFloat(dom.fxComp.value) : 0,
+        compVal: getSliderTuple(dom.fxComp),
         modEnable: dom.fxModEnable ? dom.fxModEnable.checked : false,
         modType: dom.fxModType ? dom.fxModType.value : '',
-        modSpeed: dom.fxModSpeed ? parseFloat(dom.fxModSpeed.value) : 0,
-        modDepth: dom.fxModDepth ? parseFloat(dom.fxModDepth.value) : 0,
-        modParam3: dom.fxModParam3 ? parseFloat(dom.fxModParam3.value) : 0,
-        modParam4: dom.fxModParam4 ? parseFloat(dom.fxModParam4.value) : 0,
+        modSpeed: getSliderTuple(dom.fxModSpeed),
+        modDepth: getSliderTuple(dom.fxModDepth),
+        modParam3: getSliderTuple(dom.fxModParam3),
+        modParam4: getSliderTuple(dom.fxModParam4),
         delayEnable: dom.fxDelayEnable ? dom.fxDelayEnable.checked : false,
         delayType: dom.fxDelayType ? dom.fxDelayType.value : '',
-        delayTime: dom.fxDelayTime ? parseFloat(dom.fxDelayTime.value) : 0,
-        delayFeedback: dom.fxDelayFeedback ? parseFloat(dom.fxDelayFeedback.value) : 0,
-        delayLevel: dom.fxDelayLevel ? parseFloat(dom.fxDelayLevel.value) : 0,
+        delayTime: getSliderTuple(dom.fxDelayTime),
+        delayFeedback: getSliderTuple(dom.fxDelayFeedback),
+        delayLevel: getSliderTuple(dom.fxDelayLevel),
         reverbEnable: dom.fxReverbEnable ? dom.fxReverbEnable.checked : false,
         reverbType: dom.fxReverbType ? dom.fxReverbType.value : '',
-        reverbLevel: dom.fxReverbLevel ? parseFloat(dom.fxReverbLevel.value) : 0,
+        reverbLevel: getSliderTuple(dom.fxReverbLevel),
         spSimEnable: dom.spSimEnable ? dom.spSimEnable.checked : false,
         spSimType: dom.spSimType ? dom.spSimType.value : ''
     };
 
     KNOBS_CONFIG.forEach((knob) => {
         if (state.knobRefs[knob.id]) {
-            settings[knob.id] = state.knobRefs[knob.id].getValue();
+            settings[knob.id] = state.knobRefs[knob.id].getTuple();
         }
     });
 
     return settings;
-}
-
-function setSliderAndLabel(slider, label, value) {
-    if (value !== undefined && slider && label) {
-        slider.value = value;
-        label.textContent = parseFloat(value).toFixed(1);
-    }
 }
 
 function applyMotorizedSettings(settings) {
@@ -684,20 +805,20 @@ function applyMotorizedSettings(settings) {
 
     KNOBS_CONFIG.forEach((knob) => {
         if (settings[knob.id] !== undefined && state.knobRefs[knob.id]) {
-            state.knobRefs[knob.id].setMotorizedValue(settings[knob.id], MOTOR_ANIMATION_DURATION_MS);
+            state.knobRefs[knob.id].setMotorizedTuple(settings[knob.id], MOTOR_ANIMATION_DURATION_MS);
         }
     });
 
     if (dom.fxCompEnable) dom.fxCompEnable.checked = !!settings.compEnable;
-    setSliderAndLabel(dom.fxComp, dom.fxCompVal, settings.compVal);
+    setSliderFromPreset(dom.fxComp, dom.fxCompVal, settings.compVal);
 
     if (dom.fxModEnable) dom.fxModEnable.checked = !!settings.modEnable;
     if (settings.modType !== undefined && dom.fxModType) dom.fxModType.value = settings.modType;
     updateModLabels();
-    setSliderAndLabel(dom.fxModSpeed, dom.fxModSpeedVal, settings.modSpeed);
-    setSliderAndLabel(dom.fxModDepth, dom.fxModDepthVal, settings.modDepth);
-    setSliderAndLabel(dom.fxModParam3, dom.fxModParam3Val, settings.modParam3);
-    setSliderAndLabel(dom.fxModParam4, dom.fxModParam4Val, settings.modParam4);
+    setSliderFromPreset(dom.fxModSpeed, dom.fxModSpeedVal, settings.modSpeed);
+    setSliderFromPreset(dom.fxModDepth, dom.fxModDepthVal, settings.modDepth);
+    setSliderFromPreset(dom.fxModParam3, dom.fxModParam3Val, settings.modParam3);
+    setSliderFromPreset(dom.fxModParam4, dom.fxModParam4Val, settings.modParam4);
 
     if (dom.fxDelayEnable) {
         dom.fxDelayEnable.checked = settings.delayEnable !== undefined ? !!settings.delayEnable : (settings.delayType !== 'Off');
@@ -705,9 +826,9 @@ function applyMotorizedSettings(settings) {
     if (settings.delayType && settings.delayType !== 'Off' && dom.fxDelayType) {
         dom.fxDelayType.value = settings.delayType;
     }
-    setSliderAndLabel(dom.fxDelayTime, dom.fxDelayTimeVal, settings.delayTime);
-    setSliderAndLabel(dom.fxDelayFeedback, dom.fxDelayFeedbackVal, settings.delayFeedback);
-    setSliderAndLabel(dom.fxDelayLevel, dom.fxDelayLevelVal, settings.delayLevel);
+    setSliderFromPreset(dom.fxDelayTime, dom.fxDelayTimeVal, settings.delayTime);
+    setSliderFromPreset(dom.fxDelayFeedback, dom.fxDelayFeedbackVal, settings.delayFeedback);
+    setSliderFromPreset(dom.fxDelayLevel, dom.fxDelayLevelVal, settings.delayLevel);
 
     if (dom.fxReverbEnable) {
         dom.fxReverbEnable.checked = settings.reverbEnable !== undefined ? !!settings.reverbEnable : (settings.reverbType !== 'Off');
@@ -715,7 +836,7 @@ function applyMotorizedSettings(settings) {
     if (settings.reverbType && settings.reverbType !== 'Off' && dom.fxReverbType) {
         dom.fxReverbType.value = settings.reverbType;
     }
-    setSliderAndLabel(dom.fxReverbLevel, dom.fxReverbLevelVal, settings.reverbLevel);
+    setSliderFromPreset(dom.fxReverbLevel, dom.fxReverbLevelVal, settings.reverbLevel);
 
     if (dom.spSimEnable) {
         dom.spSimEnable.checked = settings.spSimEnable !== undefined ? !!settings.spSimEnable : (settings.spSimType !== 'Off');
@@ -863,9 +984,16 @@ async function handleDeletePreset() {
     }
 }
 
+function formatPresetJsonForExport(library) {
+    const rawJson = JSON.stringify(library, null, 2);
+    // Keep [raw, decimal] tuples compact on a single line for readability
+    return rawJson.replace(/\[\s*(\d+),\s*(\d+(?:\.\d+)?)\s*\]/g, '[$1, $2]');
+}
+
 function handleExportPresets() {
     const library = loadLibraryFromStorage();
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(library, null, 2));
+    const formattedJson = formatPresetJsonForExport(library);
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(formattedJson);
     const anchor = document.createElement('a');
     anchor.setAttribute('href', dataStr);
     anchor.setAttribute('download', 'dg60fx_presets.json');
@@ -1042,6 +1170,17 @@ function initDropdownAndPresets() {
 // Application Bootstrap
 // ============================================================================
 
+const midiBridge = {
+    access: null,
+    input: null,
+    output: null,
+    autoReceive: true,
+    captureNextAsTemplate: false,
+    bulkActive: false,
+    bulkPackets: [],
+    bulkTimer: null
+};
+
 function initApp() {
     registerServiceWorker();
     initTabs();
@@ -1052,6 +1191,7 @@ function initApp() {
 
     updateModLabels();
     refreshPresetSuggestions();
+    initMidiBridge();
 
     const initialKeys = Object.keys(loadLibraryFromStorage());
     if (initialKeys.length > 0 && dom.presetNameInput) {
@@ -1061,3 +1201,356 @@ function initApp() {
 }
 
 initApp();
+
+// ============================================================================
+// Web MIDI SysEx Sync & Multi-Packet Bulk Backup
+// ============================================================================
+
+function updateTemplateUi() {
+    const badge = document.getElementById('templateBadge');
+    const info = document.getElementById('templateInfoText');
+    const sendBtn = document.getElementById('sendPatchToAmpBtn');
+    const quickSendBtn = document.getElementById('quickSendMidiBtn');
+
+    const rec = window.DG60SysEx?.loadTemplateRecord();
+    const hasOut = Boolean(midiBridge.output);
+    const hasTemplate = Boolean(rec);
+
+    if (sendBtn) sendBtn.disabled = !(hasOut && hasTemplate);
+    if (quickSendBtn) quickSendBtn.disabled = !(hasOut && hasTemplate);
+
+    if (!badge || !info) return;
+    if (!rec) {
+        badge.textContent = 'Not Saved';
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-amber-700/50 text-amber-300';
+        info.textContent = 'Required before sending patches. Load a captured 148-byte .syx dump or capture the next incoming single patch as your template.';
+    } else {
+        badge.textContent = `Saved (${rec.length}B)`;
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-teal-950/80 border border-teal-700 text-teal-300';
+        info.textContent = `Stored in localStorage (${rec.source}, ${new Date(rec.savedAt).toLocaleString()}).`;
+    }
+}
+
+function sendCurrentPatchViaSysEx() {
+    if (!midiBridge.output) {
+        showStatus('Connect and select a MIDI Output first.', 'error');
+        return;
+    }
+    const templateBytes = window.DG60SysEx?.loadTemplateBytes();
+    if (!templateBytes) {
+        showStatus('Load or capture a 148-byte patch template first.', 'error');
+        return;
+    }
+    try {
+        const packet = window.DG60SysEx.jsonToSysEx(getCurrentSettings(), templateBytes);
+        midiBridge.output.send(packet);
+        showStatus(`Sent ${packet.length}-byte patch dump to amp.`);
+    } catch (err) {
+        showStatus(`SysEx send failed: ${err.message}`, 'error');
+    }
+}
+
+async function finalizeBulkCapture() {
+    if (!midiBridge.bulkActive) return;
+    midiBridge.bulkActive = false;
+    clearTimeout(midiBridge.bulkTimer);
+    midiBridge.bulkTimer = null;
+
+    const bulkBtn = document.getElementById('startBulkBackupBtn');
+    const statusEl = document.getElementById('bulkCaptureStatus');
+    const labelInput = document.getElementById('bulkBackupLabelInput');
+
+    if (bulkBtn) bulkBtn.textContent = 'Arm Bulk Backup';
+
+    if (midiBridge.bulkPackets.length === 0) {
+        if (statusEl) statusEl.textContent = 'No SysEx packets captured.';
+        showStatus('No bulk SysEx packets received.', 'error');
+        return;
+    }
+
+    const label = (labelInput?.value || '').trim() || `DG60FX Full Backup (${new Date().toLocaleDateString()})`;
+
+    try {
+        const saved = await window.DG60SysEx.saveBulkBackup(midiBridge.bulkPackets, label);
+        if (statusEl) {
+            statusEl.textContent = `Saved "${saved.label}": ${saved.packetCount} packets (${saved.totalBytes} bytes).`;
+        }
+        showStatus(`Full backup saved (${saved.packetCount} packets, ${saved.totalBytes}B).`);
+        await renderBulkBackupList();
+    } catch (err) {
+        if (statusEl) statusEl.textContent = `Save error: ${err.message}`;
+        showStatus(`Failed to save bulk backup: ${err.message}`, 'error');
+    } finally {
+        midiBridge.bulkPackets = [];
+    }
+}
+
+function handleIncomingMidiMessage(event) {
+    const data = event.data;
+    if (!data || data[0] !== 0xf0) return;
+
+    // 1. Multi-packet bulk dump capture mode
+    if (midiBridge.bulkActive) {
+        midiBridge.bulkPackets.push(new Uint8Array(data));
+        const totalBytes = midiBridge.bulkPackets.reduce((sum, p) => sum + p.length, 0);
+        const statusEl = document.getElementById('bulkCaptureStatus');
+        if (statusEl) {
+            statusEl.textContent = `Capturing stream: ${midiBridge.bulkPackets.length} packets (${totalBytes} bytes)...`;
+        }
+        clearTimeout(midiBridge.bulkTimer);
+        midiBridge.bulkTimer = setTimeout(finalizeBulkCapture, 1500);
+        return;
+    }
+
+    // 2. Single-patch dump (148 bytes, F0 ... F7)
+    if (data.length === 148 && data[data.length - 1] === 0xf7) {
+        const u8 = new Uint8Array(data);
+
+        if (midiBridge.captureNextAsTemplate) {
+            midiBridge.captureNextAsTemplate = false;
+            const capBtn = document.getElementById('captureTemplateNextBtn');
+            if (capBtn) capBtn.textContent = 'Capture Next Dump as Template';
+            try {
+                window.DG60SysEx.saveTemplateBytes(u8, 'MIDI IN');
+                updateTemplateUi();
+                showStatus('Captured 148-byte patch as reference template!');
+            } catch (err) {
+                showStatus(err.message, 'error');
+            }
+        }
+
+        if (midiBridge.autoReceive) {
+            const decoded = window.DG60SysEx.sysExToJson(u8);
+            applyMotorizedSettings(decoded);
+            if (dom.presetNameInput && !dom.presetNameInput.value.trim()) {
+                dom.presetNameInput.value = 'Amp Dump';
+            }
+            showStatus(`Received single patch from amp (${decoded.ampMode}).`);
+        }
+    }
+}
+
+function bindSelectedMidiInput() {
+    if (!midiBridge.access) return;
+    for (const inp of midiBridge.access.inputs.values()) {
+        inp.onmidimessage = null;
+    }
+    const inSelect = document.getElementById('midiInputSelect');
+    midiBridge.input = inSelect ? midiBridge.access.inputs.get(inSelect.value) || null : null;
+    if (midiBridge.input) {
+        midiBridge.input.onmidimessage = handleIncomingMidiMessage;
+    }
+}
+
+function bindSelectedMidiOutput() {
+    if (!midiBridge.access) return;
+    const outSelect = document.getElementById('midiOutputSelect');
+    midiBridge.output = outSelect ? midiBridge.access.outputs.get(outSelect.value) || null : null;
+    updateTemplateUi();
+}
+
+function refreshMidiPorts() {
+    if (!midiBridge.access) return;
+    const inSelect = document.getElementById('midiInputSelect');
+    const outSelect = document.getElementById('midiOutputSelect');
+    const bulkBtn = document.getElementById('startBulkBackupBtn');
+    const capBtn = document.getElementById('captureTemplateNextBtn');
+    const connBadge = document.getElementById('midiConnBadge');
+    const tabDot = document.getElementById('midiTabDot');
+
+    const inputs = Array.from(midiBridge.access.inputs.values());
+    const outputs = Array.from(midiBridge.access.outputs.values());
+
+    if (inSelect) {
+        inSelect.innerHTML = inputs.length
+            ? inputs.map((i) => `<option value="${i.id}">${i.name || 'MIDI Input'}</option>`).join('')
+            : '<option value="">-- No MIDI Input --</option>';
+        inSelect.disabled = inputs.length === 0;
+    }
+    if (outSelect) {
+        outSelect.innerHTML = outputs.length
+            ? outputs.map((o) => `<option value="${o.id}">${o.name || 'MIDI Output'}</option>`).join('')
+            : '<option value="">-- No MIDI Output --</option>';
+        outSelect.disabled = outputs.length === 0;
+    }
+    if (bulkBtn) bulkBtn.disabled = inputs.length === 0;
+    if (capBtn) capBtn.disabled = inputs.length === 0;
+
+    if (connBadge) {
+        connBadge.textContent = `Connected (${inputs.length} IN / ${outputs.length} OUT)`;
+        connBadge.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-teal-950/80 border border-teal-700 text-teal-300';
+    }
+    if (tabDot) {
+        tabDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+        tabDot.title = 'MIDI Connected';
+    }
+
+    bindSelectedMidiInput();
+    bindSelectedMidiOutput();
+}
+
+async function renderBulkBackupList() {
+    const listEl = document.getElementById('bulkBackupList');
+    if (!listEl || !window.DG60SysEx) return;
+    try {
+        const items = await window.DG60SysEx.getAllBulkBackups();
+        if (!items.length) {
+            listEl.innerHTML = '<div class="text-xs font-mono text-neutral-500">No bulk backups saved yet.</div>';
+            return;
+        }
+        listEl.innerHTML = items.map((item) => `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono bg-neutral-900 border border-neutral-800 rounded px-3 py-2">
+                <div class="min-w-0">
+                    <div class="text-amber-200 truncate">${item.label}</div>
+                    <div class="text-[11px] text-neutral-400">${item.packetCount} packets · ${item.totalBytes} bytes · ${new Date(item.createdAt).toLocaleString()}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-download-backup="${item.id}" class="bg-neutral-800 hover:bg-neutral-700 text-amber-200 border border-neutral-700 px-2.5 py-1 rounded text-[11px]">.syx</button>
+                    <button type="button" data-delete-backup="${item.id}" class="bg-red-950/60 hover:bg-red-900 text-red-300 border border-red-800/50 px-2 py-1 rounded text-[11px]">Del</button>
+                </div>
+            </div>
+        `).join('');
+    } catch (err) {
+        listEl.innerHTML = `<div class="text-xs font-mono text-red-400">IndexedDB error: ${err.message}</div>`;
+    }
+}
+
+function initMidiBridge() {
+    const connectBtn = document.getElementById('connectMidiBtn');
+    const inSelect = document.getElementById('midiInputSelect');
+    const outSelect = document.getElementById('midiOutputSelect');
+    const sendBtn = document.getElementById('sendPatchToAmpBtn');
+    const quickSendBtn = document.getElementById('quickSendMidiBtn');
+    const autoRecvCheckbox = document.getElementById('autoReceivePatchCheckbox');
+    const templateFileInput = document.getElementById('templateSyxInput');
+    const captureTemplateBtn = document.getElementById('captureTemplateNextBtn');
+    const bulkBtn = document.getElementById('startBulkBackupBtn');
+    const listEl = document.getElementById('bulkBackupList');
+
+    updateTemplateUi();
+    renderBulkBackupList();
+
+    if (autoRecvCheckbox) {
+        midiBridge.autoReceive = autoRecvCheckbox.checked;
+        autoRecvCheckbox.addEventListener('change', () => {
+            midiBridge.autoReceive = autoRecvCheckbox.checked;
+        });
+    }
+
+    if (connectBtn) {
+        connectBtn.addEventListener('click', async () => {
+            if (!navigator.requestMIDIAccess) {
+                showStatus('Web MIDI is not supported in this browser.', 'error');
+                return;
+            }
+            try {
+                midiBridge.access = await navigator.requestMIDIAccess({ sysex: true });
+                midiBridge.access.onstatechange = refreshMidiPorts;
+                refreshMidiPorts();
+                showStatus('Web MIDI (SysEx) enabled.');
+            } catch (err) {
+                showStatus(`MIDI error: ${err.message}`, 'error');
+            }
+        });
+    }
+
+    if (inSelect) inSelect.addEventListener('change', bindSelectedMidiInput);
+    if (outSelect) outSelect.addEventListener('change', bindSelectedMidiOutput);
+    if (sendBtn) sendBtn.addEventListener('click', sendCurrentPatchViaSysEx);
+    if (quickSendBtn) quickSendBtn.addEventListener('click', sendCurrentPatchViaSysEx);
+
+    if (captureTemplateBtn) {
+        captureTemplateBtn.addEventListener('click', () => {
+            midiBridge.captureNextAsTemplate = !midiBridge.captureNextAsTemplate;
+            captureTemplateBtn.textContent = midiBridge.captureNextAsTemplate
+                ? 'Waiting for Single Dump...'
+                : 'Capture Next Dump as Template';
+            if (midiBridge.captureNextAsTemplate) {
+                showStatus('Trigger a single patch dump on the amp to save it as template.');
+            }
+        });
+    }
+
+    if (templateFileInput) {
+        templateFileInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const rec = window.DG60SysEx.saveTemplateBytes(new Uint8Array(reader.result), file.name);
+                    updateTemplateUi();
+                    showStatus(`Saved ${rec.length}-byte template from "${file.name}".`);
+                } catch (err) {
+                    showStatus(err.message, 'error');
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    if (bulkBtn) {
+        bulkBtn.addEventListener('click', () => {
+            if (midiBridge.bulkActive) {
+                finalizeBulkCapture();
+            } else {
+                midiBridge.bulkActive = true;
+                midiBridge.bulkPackets = [];
+                bulkBtn.textContent = 'Finish Bulk Backup';
+                const statusEl = document.getElementById('bulkCaptureStatus');
+                if (statusEl) {
+                    statusEl.textContent = 'Armed: start full Bulk Dump on the amp now...';
+                }
+                showStatus('Bulk backup armed. Trigger full dump on the DG60FX.');
+            }
+        });
+    }
+
+    if (listEl) {
+        listEl.addEventListener('click', async (e) => {
+            const dlId = e.target.getAttribute('data-download-backup');
+            const delId = e.target.getAttribute('data-delete-backup');
+
+            if (dlId) {
+                const all = await window.DG60SysEx.getAllBulkBackups();
+                const found = all.find((item) => item.id === Number(dlId));
+                if (!found) return;
+                const blob = window.DG60SysEx.buildBulkSyxBlob(found);
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `dg60fx-bulk-backup-${found.id}.syx`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                showStatus(`Exported "${found.label}" (.syx).`);
+            } else if (delId) {
+                const confirmed = await openConfirmModal({
+                    title: 'Delete Bulk Backup',
+                    message: 'Delete this stored full amp bulk backup from local storage?',
+                    buttons: [
+                        {
+                            label: 'Cancel',
+                            value: 'cancel',
+                            cancel: true,
+                            className: 'bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-700 font-mono text-xs px-3.5 py-2 rounded transition-all'
+                        },
+                        {
+                            label: 'Delete',
+                            value: 'delete',
+                            className: 'bg-red-900/80 hover:bg-red-800 text-red-200 border border-red-700 font-mono text-xs font-semibold px-3.5 py-2 rounded transition-all'
+                        }
+                    ]
+                });
+                if (confirmed === 'delete') {
+                    await window.DG60SysEx.deleteBulkBackup(Number(delId));
+                    await renderBulkBackupList();
+                    showStatus('Bulk backup deleted.');
+                }
+            }
+        });
+    }
+}

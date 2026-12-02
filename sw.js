@@ -1,10 +1,11 @@
-const CACHE_NAME = 'dg60fx-v1.0.7';
+const CACHE_NAME = 'dg60fx-v1.0.9';
 
 // Liste aller Assets, die zwingend offline verfügbar sein müssen
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './output.css',
+    './sysex.js',
     './app.js',
     './manifest.json',
     './icon.svg',
