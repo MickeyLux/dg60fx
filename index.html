@@ -110,6 +110,19 @@
                                 </svg>
                                 Import JSON
                             </button>
+                            <div class="my-1 border-t border-neutral-800"></div>
+                            <button type="button" data-proxy-click="quickSendMidiBtn" title="Send current settings to Amp" class="w-full px-3 py-2.5 text-left text-neutral-300 hover:bg-neutral-800 flex items-center gap-2.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <path d="M12 3v2" stroke-line-cap="round"></path>
+                                    <circle cx="5" cy="12" r="0.65" fill="currentColor"></circle>
+                                    <circle cx="19" cy="12" r="0.65" fill="currentColor"></circle>
+                                    <circle cx="7" cy="17" r="0.65" fill="currentColor"></circle>
+                                    <circle cx="17" cy="17" r="0.65" fill="currentColor"></circle>
+                                    <circle cx="12" cy="19" r="0.65" fill="currentColor"></circle>
+                                </svg>
+                                <span>Send to Amp</span>
+                            </button>
                         </div>
                     </div>
                     
@@ -124,44 +137,34 @@
                         </button>
                         <button title="Load" id="loadPresetBtn" class="bg-neutral-800 hover:bg-neutral-700 text-amber-400 border border-amber-600/40 font-semibold px-3 py-2 rounded text-sm transition-all active:scale-95 flex items-center justify-center">
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                            <path d="M3 3v5h5"></path>
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
                             </svg>
                         </button>
                         <button title="Delete" id="deletePresetBtn" class="bg-red-950/60 hover:bg-red-900 text-red-400 border border-red-800/40 font-semibold px-3 py-2 rounded text-sm transition-all active:scale-95 flex items-center justify-center">
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polyline points="3 6 5 6 21 6"></polyline>
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                            <line x1="10" y1="11" x2="10" y2="17"></line>
-                            <line x1="14" y1="11" x2="14" y2="17"></line>
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                <line x1="10" y1="11" x2="10" y2="17"></line>
+                                <line x1="14" y1="11" x2="14" y2="17"></line>
                             </svg>
-                            Delete Preset
-                        </button>
-                        <div class="my-1 border-t border-neutral-800"></div>
-                        <button type="button" data-proxy-click="quickSendMidiBtn" class="w-full px-3 py-2.5 text-left text-amber-300 hover:bg-neutral-800 flex items-center gap-2.5 font-semibold">
-                            <span>Send Patch</span>
-                        </button>
-                        <button type="button" data-proxy-click="exportBtn" class="w-full px-3 py-2.5 text-left text-neutral-300 hover:bg-neutral-800 flex items-center gap-2.5">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="7 10 12 15 17 10"></polyline>
-                                <line x1="12" y1="15" x2="12" y2="3"></line>
-                            </svg>
-                            Export JSON
-                        </button>
-                        <button type="button" data-proxy-click="importInput" class="w-full px-3 py-2.5 text-left text-neutral-300 hover:bg-neutral-800 flex items-center gap-2.5">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="17 8 12 3 7 8"></polyline>
-                                <line x1="12" y1="3" x2="12" y2="15"></line>
-                            </svg>
-                            Import JSON
                         </button>
                     </div>
                 </div>
 
-                <!-- Backup / Import Export (md+) -->
+                <!-- MIDI Quick Send & Backup / Import Export (md+) -->
                 <div class="hidden md:flex gap-2 w-full lg:w-auto justify-end border-t lg:border-t-0 border-neutral-800 pt-3 lg:pt-0">
+                    <button id="quickSendMidiBtn" title="Send current settings to Amp" disabled class="bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-amber-300 border border-amber-700/50 px-3 py-2 rounded text-xs font-mono font-semibold transition-all flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M12 3v2"></path>
+                            <circle cx="5" cy="12" r="0.65" fill="currentColor"></circle>
+                            <circle cx="19" cy="12" r="0.65" fill="currentColor"></circle>
+                            <circle cx="7" cy="17" r="0.65" fill="currentColor"></circle>
+                            <circle cx="17" cy="17" r="0.65" fill="currentColor"></circle>
+                            <circle cx="12" cy="19" r="0.65" fill="currentColor"></circle>
+                        </svg>
+                    </button>
                     <button id="exportBtn" title="Export presets as JSON" class="bg-neutral-950 hover:bg-neutral-800 text-neutral-400 border border-neutral-700 px-3 py-2 rounded text-xs font-mono transition-all flex items-center justify-center">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -179,29 +182,6 @@
                     </label>
                 </div>
             </div>
-
-            <!-- MIDI Quick Send & Backup / Import Export (md+) -->
-            <div class="hidden md:flex gap-2 w-full lg:w-auto justify-end border-t lg:border-t-0 border-neutral-800 pt-3 lg:pt-0">
-                <button id="quickSendMidiBtn" title="Send current settings to Amp" disabled class="bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-amber-300 border border-amber-700/50 px-3 py-2 rounded text-xs font-mono font-semibold transition-all flex items-center gap-1.5">
-                    <span>SEND SYSEX</span>
-                </button>
-                <button id="exportBtn" title="Export presets as JSON" class="bg-neutral-950 hover:bg-neutral-800 text-neutral-400 border border-neutral-700 px-3 py-2 rounded text-xs font-mono transition-all flex items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                      <polyline points="7 10 12 15 17 10"></polyline>
-                      <line x1="12" y1="15" x2="12" y2="3"></line>
-                    </svg>
-                </button>
-                <label id="importLabel" title="Import presets from JSON" class="bg-neutral-950 hover:bg-neutral-800 text-neutral-400 border border-neutral-700 px-3 py-2 rounded text-xs font-mono transition-all cursor-pointer flex items-center justify-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                      <polyline points="17 8 12 3 7 8"></polyline>
-                      <line x1="12" y1="3" x2="12" y2="15"></line>
-                    </svg>
-                    <input type="file" id="importInput" accept=".json" class="hidden">
-                </label>
-            </div>
-        </div>
 
             <!-- Tab Navigation Header -->
             <div class="flex border-b border-neutral-800 gap-2">
