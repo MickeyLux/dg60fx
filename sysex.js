@@ -93,59 +93,79 @@ const REVERSE_ENUMS = {
   spSimType: invertMap(ENUM_MAPS.spSimType)
 };
 
-function valueToRawMidpoint(value) {
-  const clamped = Math.max(0, Math.min(10, Number(value) || 0));
+function clampRawByte(raw) {
+  return Math.max(0, Math.min(255, Math.round(Number(raw) || 0)));
+}
+
+function clampDisplay10(value) {
+  return Math.max(0, Math.min(10, Number(value) || 0));
+}
+
+function rawToDisplay10(raw) {
+  const r = clampRawByte(raw);
+  if (r <= 0) return 0;
+  if (r >= 255) return 10;
+
+  const tenths = Math.floor((r * 100) / 255);
+  return Math.max(0, Math.min(100, tenths)) / 10;
+}
+
+function display10ToRaw(value) {
+  const clamped = clampDisplay10(value);
   const tenths = Math.round(clamped * 10);
 
-  if (tenths === 0) return 0;
-  if (tenths === 100) return 255;
+  if (tenths <= 0) return 0;
+  if (tenths >= 100) return 255;
 
-  const raw = Math.round(((tenths + 0.5) / 101) * 255);
-  return Math.max(0, Math.min(255, raw));
+  const raw = Math.round(((tenths + 0.5) / 100) * 255);
+  return clampRawByte(raw);
 }
 
-function decodeScale10(bytes, [hiIdx, loIdx]) {
-  if (!bytes || hiIdx < 0 || loIdx >= bytes.length) return 0;
+function toScale10Tuple(raw) {
+  const r = clampRawByte(raw);
+  return [r, rawToDisplay10(r)];
+}
+
+/**
+ * Accepts either [rawByte, displayDecimal] or a plain human-readable decimal (e.g. 4.9 or 10).
+ * Returns a normalized [rawByte, displayDecimal] tuple.
+ */
+function normalizeScale10Entry(entry, fallbackDecimal = 0) {
+  if (Array.isArray(entry) && entry.length > 0) {
+    const raw = clampRawByte(entry[0]);
+    const display =
+      typeof entry[1] === "number" && !Number.isNaN(entry[1])
+        ? Math.round(clampDisplay10(entry[1]) * 10) / 10
+        : rawToDisplay10(raw);
+    return [raw, display];
+  }
+  if (typeof entry === "number" && !Number.isNaN(entry)) {
+    const raw = display10ToRaw(entry);
+    return [raw, Math.round(clampDisplay10(entry) * 10) / 10];
+  }
+  const raw = display10ToRaw(fallbackDecimal);
+  return [raw, rawToDisplay10(raw)];
+}
+
+function decodeScale10Tuple(bytes, [hiIdx, loIdx]) {
+  if (!bytes || hiIdx < 0 || loIdx >= bytes.length) return [0, 0];
 
   const hexPair = String.fromCharCode(bytes[hiIdx], bytes[loIdx]);
-  const raw = parseInt(hexPair, 16);
+  const parsed = parseInt(hexPair, 16);
+  const raw = Number.isNaN(parsed) ? 0 : clampRawByte(parsed);
 
-  if (Number.isNaN(raw)) return 0;
-  if (raw <= 0) return 0;
-  if (raw >= 255) return 10;
-
-  const tenths = Math.floor(((raw + 0.5) / 256) * 101);
-  const clampedTenths = Math.max(0, Math.min(100, tenths));
-
-  return Math.round(clampedTenths) / 10;
+  return [raw, rawToDisplay10(raw)];
 }
 
-function encodeScale10(bytes, [hiIdx, loIdx], value) {
+function encodeScale10(bytes, [hiIdx, loIdx], entry) {
   if (!bytes || hiIdx < 0 || loIdx >= bytes.length) return;
 
-  const raw = valueToRawMidpoint(value);
+  const [raw] = normalizeScale10Entry(entry, 0);
   const hexPair = raw.toString(16).padStart(2, "0").toUpperCase();
 
   bytes[hiIdx] = hexPair.charCodeAt(0);
   bytes[loIdx] = hexPair.charCodeAt(1);
 }
-
-/*
-function decodeScale10(bytes, [hiIdx, loIdx]) {
-  const hexPair = String.fromCharCode(bytes[hiIdx], bytes[loIdx]);
-  const raw = parseInt(hexPair, 16);
-  if (Number.isNaN(raw)) return 0;
-  return Math.round(((raw / 255) * 10) * 10) / 10;
-}
-
-function encodeScale10(bytes, [hiIdx, loIdx], value) {
-  const clamped = Math.max(0, Math.min(10, Number(value) || 0));
-  const raw = Math.round((clamped / 10) * 255);
-  const hexPair = raw.toString(16).padStart(2, "0").toUpperCase();
-  bytes[hiIdx] = hexPair.charCodeAt(0);
-  bytes[loIdx] = hexPair.charCodeAt(1);
-}
-*/
 
 function decodeBool(bytes, idx) {
   return bytes[idx] === 0x31; // '1'
@@ -167,41 +187,41 @@ function encodeEnum(bytes, idx, value, reverseMap, fallbackChar = "0") {
 
 // Recompute checksum at offset 146 so checksum + covered range stays invariant mod 128
 function updateChecksum(bytes) {
-    const chkIdx = OFFSETS.checksum;
-    let sum = 0;
-    for (let i = 6; i < bytes.length - 2; i++) {
-        if (i === chkIdx) continue;
-        sum = (sum + bytes[i]) & 0x7f;
-    }
-    bytes[chkIdx] = (-sum) & 0x7f;
+  const chkIdx = OFFSETS.checksum;
+  let sum = 0;
+  for (let i = 6; i < bytes.length - 2; i++) {
+    if (i === chkIdx) continue;
+    sum = (sum + bytes[i]) & 0x7f;
+  }
+  bytes[chkIdx] = (-sum) & 0x7f;
 }
 
 function sysExToJson(bytes) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   return {
     ampMode: decodeEnum(u8, OFFSETS.ampMode, ENUM_MAPS.ampMode),
-    gain: decodeScale10(u8, OFFSETS.gain),
-    master: decodeScale10(u8, OFFSETS.master),
-    treble: decodeScale10(u8, OFFSETS.treble),
-    middle: decodeScale10(u8, OFFSETS.middle),
-    bass: decodeScale10(u8, OFFSETS.bass),
-    presence: decodeScale10(u8, OFFSETS.presence),
+    gain: decodeScale10Tuple(u8, OFFSETS.gain),
+    master: decodeScale10Tuple(u8, OFFSETS.master),
+    treble: decodeScale10Tuple(u8, OFFSETS.treble),
+    middle: decodeScale10Tuple(u8, OFFSETS.middle),
+    bass: decodeScale10Tuple(u8, OFFSETS.bass),
+    presence: decodeScale10Tuple(u8, OFFSETS.presence),
     compEnable: decodeBool(u8, OFFSETS.compEnable),
-    compVal: decodeScale10(u8, OFFSETS.compVal),
+    compVal: decodeScale10Tuple(u8, OFFSETS.compVal),
     modEnable: decodeBool(u8, OFFSETS.modEnable),
     modType: decodeEnum(u8, OFFSETS.modType, ENUM_MAPS.modType),
-    modSpeed: decodeScale10(u8, OFFSETS.modSpeed),
-    modDepth: decodeScale10(u8, OFFSETS.modDepth),
-    modParam3: decodeScale10(u8, OFFSETS.modParam3),
-    modParam4: decodeScale10(u8, OFFSETS.modParam4),
+    modSpeed: decodeScale10Tuple(u8, OFFSETS.modSpeed),
+    modDepth: decodeScale10Tuple(u8, OFFSETS.modDepth),
+    modParam3: decodeScale10Tuple(u8, OFFSETS.modParam3),
+    modParam4: decodeScale10Tuple(u8, OFFSETS.modParam4),
     delayEnable: decodeBool(u8, OFFSETS.delayEnable),
     delayType: decodeEnum(u8, OFFSETS.delayType, ENUM_MAPS.delayType),
-    delayTime: decodeScale10(u8, OFFSETS.delayTime),
-    delayFeedback: decodeScale10(u8, OFFSETS.delayFeedback),
-    delayLevel: decodeScale10(u8, OFFSETS.delayLevel),
+    delayTime: decodeScale10Tuple(u8, OFFSETS.delayTime),
+    delayFeedback: decodeScale10Tuple(u8, OFFSETS.delayFeedback),
+    delayLevel: decodeScale10Tuple(u8, OFFSETS.delayLevel),
     reverbEnable: decodeBool(u8, OFFSETS.reverbEnable),
     reverbType: decodeEnum(u8, OFFSETS.reverbType, ENUM_MAPS.reverbType),
-    reverbLevel: decodeScale10(u8, OFFSETS.reverbLevel),
+    reverbLevel: decodeScale10Tuple(u8, OFFSETS.reverbLevel),
     spSimEnable: decodeBool(u8, OFFSETS.spSimEnable),
     spSimType: decodeEnum(u8, OFFSETS.spSimType, ENUM_MAPS.spSimType)
   };
@@ -342,6 +362,10 @@ function buildBulkSyxBlob(backupRecord) {
 }
 
 window.DG60SysEx = {
+  rawToDisplay10,
+  display10ToRaw,
+  toScale10Tuple,
+  normalizeScale10Entry,
   sysExToJson,
   jsonToSysEx,
   saveTemplateBytes,
