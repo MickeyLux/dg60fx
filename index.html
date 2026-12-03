@@ -183,15 +183,19 @@
                 </div>
             </div>
 
-            <!-- Tab Navigation Header -->
-            <div class="flex border-b border-neutral-800 gap-2">
-                <button id="tabAmpBtn" class="px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100">
+            <!-- Tab Navigation Header: AMP, EFFECTS, CTRL, MIDI -->
+            <div class="flex flex-wrap border-b border-neutral-800 gap-1.5 md:gap-2">
+                <button type="button" id="tabAmpBtn" class="px-2 sm:px-4 md:px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100">
                     AMP<span class="hidden md:inline"> SETTINGS</span>
                 </button>
-                <button id="tabFxBtn" class="px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200">
-                    EFFECTS<span class="hidden md:inline"> &amp; CAB SIM</span>
+                <button type="button" id="tabFxBtn" class="px-2 sm:px-4 md:px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200">
+                    <span class="sm:hidden">EFX</span><span class="hidden sm:inline">EFFECTS</span><span class="hidden md:inline"> &amp; CAB SIM</span>
                 </button>
-                <button id="tabMidiBtn" class="px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200 flex items-center gap-2">
+                <button type="button" id="tabCtrlBtn" class="px-2 sm:px-4 md:px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200 flex items-center gap-1.5">
+                    CTRL<span class="hidden md:inline"> MAPPING</span>
+                    <span id="activeCtrlBadge" class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-neutral-950 text-amber-400 border border-neutral-700">0</span>
+                </button>
+                <button type="button" id="tabMidiBtn" class="px-2 sm:px-4 md:px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200 flex items-center gap-2">
                     MIDI<span class="hidden md:inline"> &amp; BACKUP</span>
                     <span id="midiTabDot" class="inline-block w-2 h-2 rounded-full bg-neutral-600" title="MIDI Disconnected"></span>
                 </button>
@@ -209,7 +213,6 @@
                             <ellipse class="knobShadow" cx="256" cy="256" rx="70" ry="70" style="fill: #303030; stroke: #202020; stroke-width: 4px;"/>
                             <ellipse cx="256" cy="256" rx="45" ry="45" style="fill: #060606; stroke: #000000; stroke-width: 3px;"/>
                             
-                            <!-- Skalenpunkte (r = 104) und radial ausgerichtete Labels (r = 116) für -105° bis +105° -->
                             <g class="fill-amber-100 font-sans text-[19px] font-bold">
                                 <circle cx="155.54" cy="282.92" r="5"></circle>
                                 <text x="146" y="286" text-anchor="end" dominant-baseline="central">LD1</text>
@@ -235,19 +238,6 @@
                                 <circle cx="356.46" cy="282.92" r="5"></circle>
                                 <text x="367" y="286" text-anchor="start" dominant-baseline="central">CL2</text>
                             </g>
- 
-                            <!-- Hellbeige Skalen-Labels für Amp-Modi
-                            <g class="fill-amber-100" style="font-family: Arial, sans-serif; font-size: 20px; font-weight: bold;">
-                                <text x="165" y="284" text-anchor="end">LD1</text>
-                                <text x="165" y="239" text-anchor="end">LD2</text>
-                                <text x="183" y="200" text-anchor="end">DR1</text>
-                                <text x="232" y="165" text-anchor="end">DR2</text>
-                                <text x="280" y="165" text-anchor="start">CR1</text>
-                                <text x="329" y="200" text-anchor="start">CR2</text>
-                                <text x="347" y="239" text-anchor="start">CL1</text>
-                                <text x="347" y="284" text-anchor="start">CL2</text>
-                            </g>
-                            -->
                             
                             <!-- Schwarzer Drehzeiger -->
                             <g id="ampPointerGroup" class="pointerGroup" style="transform: rotate(105deg); transform-origin: 256px 256px;">
@@ -281,7 +271,7 @@
             <div id="tabFxContent" class="hidden bg-linear-to-b from-[#8c1c24] via-[#75141b] to-[#590b11] px-6 py-3 lg:py-10 rounded-xl border-2 border-red-700/60 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)]">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     
-                    <!-- 1. COMPRESSOR (On/Off + 1 Parameter "Comp") -->
+                    <!-- 1. COMPRESSOR -->
                     <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-center mb-3">
@@ -305,7 +295,7 @@
                         </div>
                     </div>
 
-                    <!-- 2. MODULATION (On/Off, Type, 4 Parameters) -->
+                    <!-- 2. MODULATION -->
                     <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-center mb-3">
@@ -325,7 +315,6 @@
                                 </select>
                             </div>
                             <div class="space-y-3">
-                                <!-- Parameter 1: Speed -->
                                 <div>
                                     <div class="flex justify-between text-xs text-neutral-300 mb-1">
                                         <span>Speed</span>
@@ -333,7 +322,6 @@
                                     </div>
                                     <input type="range" id="fxModSpeed" min="0" max="10" step="0.1" value="5.0" class="w-full accent-amber-500 bg-neutral-800 rounded">
                                 </div>
-                                <!-- Parameter 2: Depth -->
                                 <div>
                                     <div class="flex justify-between text-xs text-neutral-300 mb-1">
                                         <span>Depth</span>
@@ -341,7 +329,6 @@
                                     </div>
                                     <input type="range" id="fxModDepth" min="0" max="10" step="0.1" value="5.0" class="w-full accent-amber-500 bg-neutral-800 rounded">
                                 </div>
-                                <!-- Dynamic Parameter 3 -->
                                 <div>
                                     <div class="flex justify-between text-xs text-neutral-300 mb-1">
                                         <span id="fxModParam3Label">Delay (Chorus + Speed)</span>
@@ -349,7 +336,6 @@
                                     </div>
                                     <input type="range" id="fxModParam3" min="0" max="10" step="0.1" value="4.0" class="w-full accent-amber-500 bg-neutral-800 rounded">
                                 </div>
-                                <!-- Dynamic Parameter 4 -->
                                 <div>
                                     <div class="flex justify-between text-xs text-neutral-300 mb-1">
                                         <span id="fxModParam4Label">Mix (Chorus + Depth)</span>
@@ -361,7 +347,7 @@
                         </div>
                     </div>
 
-                    <!-- 3. DELAY (On/Off + 3 Parameters: Time, Feedback, Level) -->
+                    <!-- 3. DELAY -->
                     <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-center mb-3">
@@ -403,7 +389,7 @@
                         </div>
                     </div>
 
-                    <!-- 4. REVERB (On/Off + 1 Parameter: Level) -->
+                    <!-- 4. REVERB -->
                     <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-center mb-3">
@@ -432,7 +418,7 @@
                         </div>
                     </div>
 
-                    <!-- 5. SPEAKER SIMULATION (On/Off + Type Select) -->
+                    <!-- 5. SPEAKER SIMULATION -->
                     <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-center mb-3">
@@ -477,7 +463,94 @@
                 </div>
             </div>
 
-            <!-- TAB 3: MIDI & BULK BACKUP -->
+            <!-- TAB 3: CONTROLLER MAPPING (8 Slot Tabs + Live CC Knobs) -->
+            <div id="tabCtrlContent" class="hidden bg-linear-to-b from-[#8c1c24] via-[#75141b] to-[#590b11] px-6 py-3 lg:py-10 rounded-xl border-2 border-red-700/60 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)]">
+                <!-- Live CC Knobs Section (Shown when >= 1 slot has source != EP and target != OFF) -->
+                <div id="ctrlLiveSection" class="hidden">
+                    <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">LIVE MIDI CC CONTROLS</h4>
+                            <p id="ctrlLiveHint" class="text-[11px] font-mono text-neutral-400">Turn or drag knobs to send live MIDI CC messages.</p>
+                        </div>
+                        <span id="ctrlLiveTxStatus" class="text-[11px] font-mono text-neutral-400">MIDI OUT: Standby</span>
+                    </div>
+                    <div id="ctrlLiveKnobsContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5 justify-items-center items-start pt-1"></div>
+                </div>
+                <div class="pt-4 md:pt-5 space-y-4">
+                    <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">CONTROLLER MATRIX (8 SLOTS)</h4>
+                            <p class="text-[11px] font-mono text-neutral-400">Source: EP (0) or MIDI CC (1–31, 64–95) · Range: 0.0–10.0</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="midiCcChannelSelect" class="text-[11px] font-mono text-neutral-300">TX CH</label>
+                            <select id="midiCcChannelSelect" class="bg-neutral-900 text-amber-200 font-mono text-xs py-1 px-2 rounded border border-neutral-700">
+                                <option value="0" selected>Ch 1</option>
+                                <option value="1">Ch 2</option>
+                                <option value="2">Ch 3</option>
+                                <option value="3">Ch 4</option>
+                                <option value="4">Ch 5</option>
+                                <option value="5">Ch 6</option>
+                                <option value="6">Ch 7</option>
+                                <option value="7">Ch 8</option>
+                                <option value="8">Ch 9</option>
+                                <option value="9">Ch 10</option>
+                                <option value="10">Ch 11</option>
+                                <option value="11">Ch 12</option>
+                                <option value="12">Ch 13</option>
+                                <option value="13">Ch 14</option>
+                                <option value="14">Ch 15</option>
+                                <option value="15">Ch 16</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 8 Small Controller Slot Tabs -->
+                    <div id="ctrlSubTabs" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5" role="tablist" aria-label="Controller Slots"></div>
+
+                    <!-- Active Slot Editor Card -->
+                    <div id="ctrlSlotEditor" class="space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span id="ctrlActiveSlotTitle" class="font-mono text-xs font-bold text-amber-300 uppercase">Controller 1</span>
+                            <span id="ctrlActiveSlotStatus" class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-neutral-400">Inactive (EP or OFF)</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <!-- Source -->
+                            <div>
+                                <label class="block text-[11px] font-mono text-neutral-300 mb-1">Source</label>
+                                <div class="flex gap-1.5">
+                                    <select id="ctrlSourceTypeSelect" class="bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2 rounded border border-neutral-700 focus:outline-none focus:border-amber-500">
+                                        <option value="ep">EP (0)</option>
+                                        <option value="cc">CC</option>
+                                    </select>
+                                    <select id="ctrlSourceCcSelect" class="flex-1 bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2 rounded border border-neutral-700 focus:outline-none focus:border-amber-500 disabled:opacity-40"></select>
+                                </div>
+                            </div>
+
+                            <!-- Target -->
+                            <div>
+                                <label for="ctrlTargetSelect" class="block text-[11px] font-mono text-neutral-300 mb-1">Target</label>
+                                <select id="ctrlTargetSelect" class="w-full bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2 rounded border border-neutral-700 focus:outline-none focus:border-amber-500"></select>
+                            </div>
+
+                            <!-- Min -->
+                            <div>
+                                <label for="ctrlMinInput" class="block text-[11px] font-mono text-neutral-300 mb-1">Min (0.0–10.0)</label>
+                                <input type="number" id="ctrlMinInput" min="0" max="10" step="0.1" value="0.0" class="w-full bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2.5 rounded border border-neutral-700 focus:outline-none focus:border-amber-500">
+                            </div>
+
+                            <!-- Max -->
+                            <div>
+                                <label for="ctrlMaxInput" class="block text-[11px] font-mono text-neutral-300 mb-1">Max (0.0–10.0)</label>
+                                <input type="number" id="ctrlMaxInput" min="0" max="10" step="0.1" value="10.0" class="w-full bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2.5 rounded border border-neutral-700 focus:outline-none focus:border-amber-500">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: MIDI & BULK BACKUP -->
             <div id="tabMidiContent" class="hidden bg-linear-to-b from-[#8c1c24] via-[#75141b] to-[#590b11] px-6 py-3 lg:py-10 rounded-xl border-2 border-red-700/60 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)]">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
@@ -509,14 +582,14 @@
                             </div>
                         </div>
 
-                        <!-- Reference 148-byte Template Status -->
+                        <!-- Optional Reference 148-byte Template Status -->
                         <div class="p-3.5 bg-neutral-900/90 rounded-lg border border-neutral-800 space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-mono font-semibold text-neutral-200">148B Patch Template</span>
-                                <span id="templateBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-amber-700/50 text-amber-300">Not Saved</span>
+                                <span class="text-xs font-mono font-semibold text-neutral-200">148B Base Frame / Template</span>
+                                <span id="templateBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-teal-700/60 text-teal-300">Built-in 148B</span>
                             </div>
                             <p id="templateInfoText" class="text-[11px] font-mono text-neutral-400 leading-relaxed">
-                                Required before sending patches. Load a captured 148-byte .syx dump or capture the next incoming single patch as your template.
+                                Uses built-in 148-byte DG frame automatically. Optionally load or capture a custom .syx template.
                             </p>
                             <div class="flex flex-wrap gap-2 pt-1">
                                 <label class="bg-neutral-800 hover:bg-neutral-700 text-amber-200 border border-neutral-700 font-mono text-xs px-3 py-1.5 rounded cursor-pointer transition-colors">
@@ -551,7 +624,7 @@
                             </div>
 
                             <p class="text-[11px] font-mono text-neutral-400 leading-relaxed">
-                                Captures multi-packet bulk SysEx transfers (all patches &amp; global settings). Arm backup below, then start a Bulk Dump on the DG60FX-112.
+                                Captures multi-packet bulk SysEx transfers (waits up to 4.5s between packets or finish manually). Arm backup below, then start a Bulk Dump on the DG60FX-112.
                             </p>
 
                             <div class="flex flex-wrap items-center gap-2">
@@ -577,8 +650,6 @@
                 </div>
             </div>
 
-            <!-- Status Message Banner -->
-            <!--<div id="statusBanner" class="hidden mt-4 p-2.5 rounded-lg text-center text-xs font-mono transition-all"></div> -->
             <div id="floatingAlert" role="alert" aria-live="polite" class="px-4 py-3 rounded shadow-[0_12px_30px_rgba(0,0,0,0.85)] text-xs font-mono flex items-center gap-3 border">
                 <span id="floatingAlertIcon" class="text-sm leading-none" aria-hidden="true"></span>
                 <span id="floatingAlertText" class="flex-1"></span>
@@ -587,7 +658,7 @@
             
             <!-- Instructions Footer -->
             <div class="mt-6 text-center text-xs text-neutral-500">
-                Move pots and amp select switch by click & drag, mouse wheel or selection. All Amp & FX settings are saved together per preset.
+                Move pots and amp select switch by click & drag, mouse wheel or selection. All Amp, FX & Controller settings are saved together per preset.
             </div>
         </div>
     </div>

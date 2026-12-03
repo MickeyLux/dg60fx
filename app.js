@@ -1,7 +1,7 @@
 /**
  * Yamaha DG60FX-112 Preset Library - Application Logic
- * Handles amp/FX controls, motorized knob animations, preset persistence,
- * searchable dropdown navigation, modal confirmations, and toast notifications.
+ * Handles amp/FX/controller controls, motorized knob animations, live MIDI CC output,
+ * preset persistence, searchable dropdown navigation, modal confirmations, and toast notifications.
  */
 
 // ============================================================================
@@ -15,6 +15,54 @@ const MAX_KNOB_ANGLE = 510;
 const KNOB_RAW_DRAG_SENSITIVITY = 1.25; // ~204 px drag spans full 0..255 raw range
 const AMP_DRAG_STEP_PX = 25;
 const MOTOR_ANIMATION_DURATION_MS = 650;
+const BULK_PACKET_IDLE_TIMEOUT_MS = 4500; // Accounts for 1-2s inter-packet delays during bulk dump
+
+const ALLOWED_CC_NUMBERS = [
+    ...Array.from({ length: 31 }, (_, i) => i + 1),
+    ...Array.from({ length: 32 }, (_, i) => i + 64)
+];
+
+const FALLBACK_CTRL_TARGETS = {
+    0x00: 'off',
+    0x01: 'uua',
+    0x02: 'bpr',
+    0x03: 'apr',
+    0x04: 'are',
+    0x05: 'tre',
+    0x06: 'mmd',
+    0x07: 'bas',
+    0x08: 'pre',
+    0x09: 'cp',
+    0x0a: 'spd',
+    0x0b: 'dpt',
+    0x0c: 'sp2',
+    0x0d: 'dp2',
+    0x0e: 'ti',
+    0x0f: 'fb',
+    0x10: 'le',
+    0x11: 're'
+};
+
+const FALLBACK_CTRL_TARGET_LABELS = {
+    off: 'OFF',
+    uua: 'Wah pedal [UUA]',
+    bpr: 'Volume (pre preamp) [b.Pr]',
+    apr: 'Volume (post preamp) [A.Pr]',
+    are: 'Volume (post reverb) [A.rE]',
+    tre: 'Tone Control (treble) [trE]',
+    mmd: 'Tone Control (middle) [nnd]',
+    bas: 'Tone Control (bass) [bAS]',
+    pre: 'Tone Control (presence) [PrE]',
+    cp: 'Compressor Setting [CP]',
+    spd: "Mod Effect's Speed [SPd]",
+    dpt: "Mod Effect's Depth [dPt]",
+    sp2: "Mod Effect's 2ry Speed [SP2]",
+    dp2: "Mod Effect's 2ry Depth [dP2]",
+    ti: 'Delay time [ti]',
+    fb: 'Delay feedback [Fb]',
+    le: 'Delay level [LE]',
+    re: 'Reverb Level [rE]'
+};
 
 const KNOBS_CONFIG = [
     { id: 'gain', label: 'Gain', initial: 5.0 },
@@ -44,6 +92,16 @@ const MOD_PARAMS_CONFIG = {
     Tremolo: { p3: 'L/R Phase (Tremolo + Speed)', p4: 'Wave Shape (Tremolo + Depth)' }
 };
 
+function createDefaultControllers() {
+    return Array.from({ length: 8 }, (_, i) => ({
+        slot: i + 1,
+        source: 0,
+        target: 'off',
+        min: 0.0,
+        max: 10.0
+    }));
+}
+
 const DEFAULT_PRESETS = {
     '011: MS Drive 2': {
         ampMode: 'Drive 2', gain: 4.9, master: 7.1, treble: 4.0, middle: 4.8, bass: 3.7, presence: 5.0,
@@ -51,37 +109,43 @@ const DEFAULT_PRESETS = {
         modEnable: false, modType: 'Chorus', modSpeed: 0.7, modDepth: 7.9, modParam3: 0.0, modParam4: 10.0,
         delayEnable: false, delayType: 'Tape', delayTime: 5.8, delayFeedback: 6.0, delayLevel: 6.1,
         reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.0,
-        spSimEnable: false, spSimType: 'Y12'
+        spSimEnable: false, spSimType: 'Y12',
+        controllers: createDefaultControllers()
     },
     '01: 80s Arena Lead': {
         ampMode: 'Lead 2', gain: 8.0, master: 6.0, treble: 7.5, middle: 5.0, bass: 6.5, presence: 7.0,
         compEnable: true, compVal: 5.0, modEnable: true, modType: 'Chorus', modSpeed: 2.5, modDepth: 5.0, modParam3: 3.0, modParam4: 4.0,
         delayEnable: true, delayType: 'Digital', delayTime: 3.5, delayFeedback: 5.0, delayLevel: 5.0,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 4.5, spSimEnable: true, spSimType: 'b42'
+        reverbEnable: true, reverbType: 'Hall', reverbLevel: 4.5, spSimEnable: true, spSimType: 'b42',
+        controllers: createDefaultControllers()
     },
     '02: Acoustic Simulation': {
         ampMode: 'Clean 1', gain: 1.5, master: 7.0, treble: 8.5, middle: 3.5, bass: 4.0, presence: 6.0,
         compEnable: true, compVal: 7.0, modEnable: false, modType: 'Chorus', modSpeed: 1.0, modDepth: 2.0, modParam3: 0.0, modParam4: 0.0,
         delayEnable: false, delayType: 'Tape', delayTime: 2.0, delayFeedback: 2.0, delayLevel: 2.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.5, spSimEnable: true, spSimType: 'Y12'
+        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.5, spSimEnable: true, spSimType: 'Y12',
+        controllers: createDefaultControllers()
     },
     '03: Ambient Wash': {
         ampMode: 'Clean 2', gain: 2.0, master: 5.0, treble: 6.0, middle: 6.0, bass: 6.0, presence: 5.0,
         compEnable: false, compVal: 3.0, modEnable: true, modType: 'Chorus', modSpeed: 0.5, modDepth: 9.0, modParam3: 5.0, modParam4: 8.0,
         delayEnable: true, delayType: 'Digital', delayTime: 8.0, delayFeedback: 8.5, delayLevel: 7.5,
-        reverbEnable: true, reverbType: 'Hall', reverbLevel: 8.0, spSimEnable: true, spSimType: 'b22'
+        reverbEnable: true, reverbType: 'Hall', reverbLevel: 8.0, spSimEnable: true, spSimType: 'b22',
+        controllers: createDefaultControllers()
     },
     '04: Blues Overdrive': {
         ampMode: 'Drive 1', gain: 5.5, master: 6.0, treble: 6.0, middle: 7.0, bass: 6.0, presence: 5.0,
         compEnable: false, compVal: 2.0, modEnable: false, modType: 'Tremolo', modSpeed: 4.0, modDepth: 4.0, modParam3: 0.0, modParam4: 0.0,
         delayEnable: false, delayType: 'Tape', delayTime: 3.0, delayFeedback: 3.0, delayLevel: 3.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 4.0, spSimEnable: false, spSimType: 'Y12'
+        reverbEnable: true, reverbType: 'Spring', reverbLevel: 4.0, spSimEnable: false, spSimType: 'Y12',
+        controllers: createDefaultControllers()
     },
     '05: British Invasion': {
         ampMode: 'Crunch 2', gain: 6.0, master: 6.5, treble: 7.0, middle: 6.5, bass: 5.5, presence: 6.0,
         compEnable: false, compVal: 3.0, modEnable: false, modType: 'Phaser', modSpeed: 3.0, modDepth: 4.0, modParam3: 2.0, modParam4: 5.0,
         delayEnable: false, delayType: 'Tape', delayTime: 2.5, delayFeedback: 3.0, delayLevel: 3.0,
-        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.0, spSimEnable: true, spSimType: 'b22'
+        reverbEnable: true, reverbType: 'Spring', reverbLevel: 3.0, spSimEnable: true, spSimType: 'b22',
+        controllers: createDefaultControllers()
     }
 };
 
@@ -146,6 +210,66 @@ function resolvePresetScale10Tuple(entry, fallbackDecimal = 0) {
     return [raw, rawToDecimalDisplay(raw)];
 }
 
+function getCtrlTargetsMap() {
+    return window.DG60SysEx?.CTRL_TARGETS || FALLBACK_CTRL_TARGETS;
+}
+
+function getCtrlTargetLabelsMap() {
+    return window.DG60SysEx?.CTRL_TARGET_LABELS || FALLBACK_CTRL_TARGET_LABELS;
+}
+
+function isValidSourceValue(source) {
+    if (window.DG60SysEx?.isValidCtrlSource) {
+        return window.DG60SysEx.isValidCtrlSource(source);
+    }
+    const n = Number(source);
+    return Number.isInteger(n) && (n === 0 || (n >= 1 && n <= 31) || (n >= 64 && n <= 95));
+}
+
+function normalizeSourceValue(source, fallback = 0) {
+    if (window.DG60SysEx?.normalizeCtrlSource) {
+        return window.DG60SysEx.normalizeCtrlSource(source, fallback);
+    }
+    const n = Math.round(Number(source));
+    return isValidSourceValue(n) ? n : fallback;
+}
+
+function formatSourceLabel(source) {
+    if (window.DG60SysEx?.formatCtrlSourceLabel) {
+        return window.DG60SysEx.formatCtrlSourceLabel(source);
+    }
+    return Number(source) === 0 ? 'EP' : `CC ${Number(source)}`;
+}
+
+function normalizeControllerSlot(rawSlot, slotNumber) {
+    const targetsMap = getCtrlTargetsMap();
+    const targetKeys = new Set(Object.values(targetsMap));
+    const source = normalizeSourceValue(rawSlot?.source, 0);
+
+    let target = 'off';
+    if (typeof rawSlot?.target === 'string') {
+        const key = rawSlot.target.trim();
+        if (targetKeys.has(key)) target = key;
+    } else if (typeof rawSlot?.targetCode === 'number' && rawSlot.targetCode in targetsMap) {
+        target = targetsMap[rawSlot.targetCode];
+    }
+
+    const min = Math.round(clampDecimalValue(rawSlot?.min ?? 0) * 10) / 10;
+    const max = Math.round(clampDecimalValue(rawSlot?.max ?? 10) * 10) / 10;
+
+    return {
+        slot: slotNumber,
+        source,
+        target,
+        min,
+        max
+    };
+}
+
+function isControllerLiveActive(ctrl) {
+    return ctrl && Number(ctrl.source) !== 0 && isValidSourceValue(ctrl.source) && ctrl.target !== 'off';
+}
+
 // ============================================================================
 // DOM References & Application State
 // ============================================================================
@@ -158,10 +282,28 @@ const dom = {
     // Tabs
     tabAmpBtn: document.getElementById('tabAmpBtn'),
     tabFxBtn: document.getElementById('tabFxBtn'),
+    tabCtrlBtn: document.getElementById('tabCtrlBtn'),
     tabMidiBtn: document.getElementById('tabMidiBtn'),
     tabAmpContent: document.getElementById('tabAmpContent'),
     tabFxContent: document.getElementById('tabFxContent'),
+    tabCtrlContent: document.getElementById('tabCtrlContent'),
     tabMidiContent: document.getElementById('tabMidiContent'),
+
+    // Controller mapping & live CC knobs
+    activeCtrlBadge: document.getElementById('activeCtrlBadge'),
+    midiCcChannelSelect: document.getElementById('midiCcChannelSelect'),
+    ctrlSubTabs: document.getElementById('ctrlSubTabs'),
+    ctrlActiveSlotTitle: document.getElementById('ctrlActiveSlotTitle'),
+    ctrlActiveSlotStatus: document.getElementById('ctrlActiveSlotStatus'),
+    ctrlSourceTypeSelect: document.getElementById('ctrlSourceTypeSelect'),
+    ctrlSourceCcSelect: document.getElementById('ctrlSourceCcSelect'),
+    ctrlTargetSelect: document.getElementById('ctrlTargetSelect'),
+    ctrlMinInput: document.getElementById('ctrlMinInput'),
+    ctrlMaxInput: document.getElementById('ctrlMaxInput'),
+    ctrlLiveSection: document.getElementById('ctrlLiveSection'),
+    ctrlLiveHint: document.getElementById('ctrlLiveHint'),
+    ctrlLiveTxStatus: document.getElementById('ctrlLiveTxStatus'),
+    ctrlLiveKnobsContainer: document.getElementById('ctrlLiveKnobsContainer'),
 
     // Amp mode rotary switch
     controlsContainer: document.getElementById('controlsContainer'),
@@ -232,6 +374,9 @@ const dom = {
 const state = {
     currentAmpIndex: 7,
     currentFocusIndex: -1,
+    activeCtrlSlot: 1,
+    controllers: createDefaultControllers(),
+    liveCcValues: Array.from({ length: 8 }, () => 0.0),
     alertHideTimer: null,
     knobRefs: {}
 };
@@ -343,14 +488,12 @@ function openConfirmModal({ title, message, buttons }) {
 // ============================================================================
 
 if (dom.mobileMenuBtn && dom.mobileActionMenu) {
-    // Toggle the 3-dot menu and close the preset dropdown if open
     dom.mobileMenuBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         document.getElementById('presetDropdownMenu')?.classList.add('hidden');
         dom.mobileActionMenu.classList.toggle('hidden');
     });
 
-    // Trigger the existing desktop button/input handlers when a mobile menu item is clicked
     dom.mobileActionMenu.querySelectorAll('[data-proxy-click]').forEach((item) => {
         item.addEventListener('click', () => {
             const targetId = item.getAttribute('data-proxy-click');
@@ -359,7 +502,6 @@ if (dom.mobileMenuBtn && dom.mobileActionMenu) {
         });
     });
 
-    // Close the 3-dot menu when tapping outside
     document.addEventListener('click', (e) => {
         if (!e.target.closest('#mobilePresetMenuWrapper')) {
             dom.mobileActionMenu.classList.add('hidden');
@@ -374,32 +516,32 @@ if (dom.mobileMenuBtn && dom.mobileActionMenu) {
 function activateTab(activeTab) {
     const isAmp = activeTab === 'amp';
     const isFx = activeTab === 'fx';
+    const isCtrl = activeTab === 'ctrl';
     const isMidi = activeTab === 'midi';
 
-    const activeAmpFxClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100';
-    const activeMidiClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100 flex items-center gap-2';
-    const inactiveClasses = 'px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200';
+    const activeTabClasses = 'px-4 md:px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-red-700/60 bg-[#8c1c24] text-amber-100';
+    const activeFlexClasses = `${activeTabClasses} flex items-center gap-1.5`;
+    const activeMidiClasses = `${activeTabClasses} flex items-center gap-2`;
+    const inactiveClasses = 'px-4 md:px-5 py-2.5 font-brand text-sm font-bold tracking-wider rounded-t-lg border-t-2 border-x border-transparent bg-neutral-900 text-neutral-400 hover:text-neutral-200';
+    const inactiveFlexClasses = `${inactiveClasses} flex items-center gap-1.5`;
     const inactiveMidiClasses = `${inactiveClasses} flex items-center gap-2`;
 
     if (dom.tabAmpContent) dom.tabAmpContent.classList.toggle('hidden', !isAmp);
     if (dom.tabFxContent) dom.tabFxContent.classList.toggle('hidden', !isFx);
+    if (dom.tabCtrlContent) dom.tabCtrlContent.classList.toggle('hidden', !isCtrl);
     if (dom.tabMidiContent) dom.tabMidiContent.classList.toggle('hidden', !isMidi);
 
-    if (dom.tabAmpBtn) dom.tabAmpBtn.className = isAmp ? activeAmpFxClasses : inactiveClasses;
-    if (dom.tabFxBtn) dom.tabFxBtn.className = isFx ? activeAmpFxClasses : inactiveClasses;
+    if (dom.tabAmpBtn) dom.tabAmpBtn.className = isAmp ? activeTabClasses : inactiveClasses;
+    if (dom.tabFxBtn) dom.tabFxBtn.className = isFx ? activeTabClasses : inactiveClasses;
+    if (dom.tabCtrlBtn) dom.tabCtrlBtn.className = isCtrl ? activeFlexClasses : inactiveFlexClasses;
     if (dom.tabMidiBtn) dom.tabMidiBtn.className = isMidi ? activeMidiClasses : inactiveMidiClasses;
 }
 
 function initTabs() {
-    if (dom.tabAmpBtn) {
-        dom.tabAmpBtn.addEventListener('click', () => activateTab('amp'));
-    }
-    if (dom.tabFxBtn) {
-        dom.tabFxBtn.addEventListener('click', () => activateTab('fx'));
-    }
-    if (dom.tabMidiBtn) {
-        dom.tabMidiBtn.addEventListener('click', () => activateTab('midi'));
-    }
+    if (dom.tabAmpBtn) dom.tabAmpBtn.addEventListener('click', () => activateTab('amp'));
+    if (dom.tabFxBtn) dom.tabFxBtn.addEventListener('click', () => activateTab('fx'));
+    if (dom.tabCtrlBtn) dom.tabCtrlBtn.addEventListener('click', () => activateTab('ctrl'));
+    if (dom.tabMidiBtn) dom.tabMidiBtn.addEventListener('click', () => activateTab('midi'));
 }
 
 // ============================================================================
@@ -547,7 +689,6 @@ function initKnobs() {
             pointer.style.transform = `rotate(${rawToAngle(raw)}deg)`;
         };
 
-        // Sets exact raw byte (0..255) and updates text field via amp floor mapping
         const setRawValue = (raw) => {
             currentRaw = clampRawByte(raw);
             pointer.classList.remove('motorized-moving');
@@ -559,7 +700,6 @@ function initKnobs() {
             updateGaugeFromRaw(currentRaw);
         };
 
-        // Applies inverse mapping (decimal -> midpoint raw) only on manual text input
         const setDecimalFromInput = (val, formatInput = true) => {
             const clampedDec = clampDecimalValue(val);
             currentRaw = decimalToRawMidpoint(clampedDec);
@@ -625,7 +765,6 @@ function initKnobs() {
             getTuple
         };
 
-        // Manual text input -> inverse mapping (decimal -> raw)
         input.addEventListener('input', () => {
             const val = parseFloat(input.value);
             if (!isNaN(val)) {
@@ -638,7 +777,6 @@ function initKnobs() {
             setDecimalFromInput(isNaN(val) ? 0 : val, true);
         });
 
-        // Pointer drag -> full 256-step raw resolution
         let isDragging = false;
         let startY = 0;
         let startRaw = 0;
@@ -672,7 +810,6 @@ function initKnobs() {
         svg.addEventListener('mousedown', onStart);
         svg.addEventListener('touchstart', onStart, { passive: true });
 
-        // Mouse wheel on pointer -> +/- 1 raw byte step
         svg.addEventListener('wheel', (e) => {
             e.preventDefault();
             const deltaRaw = e.deltaY < 0 ? 1 : -1;
@@ -739,6 +876,330 @@ function initEffectsControls() {
 }
 
 // ============================================================================
+// Controller Mapping UI (8 Tabs) & Live MIDI CC Knobs
+// ============================================================================
+
+function getActiveControllersList() {
+    return state.controllers
+        .map((ctrl, idx) => ({ ctrl, idx }))
+        .filter(({ ctrl }) => isControllerLiveActive(ctrl));
+}
+
+function sendControllerLiveCc(slotIndex, valueDecimal) {
+    const ctrl = state.controllers[slotIndex];
+    if (!ctrl || !isControllerLiveActive(ctrl)) return;
+
+    const clampedDec = clampDecimalValue(valueDecimal);
+    state.liveCcValues[slotIndex] = clampedDec;
+
+    const ccNum = Math.max(0, Math.min(127, Math.round(Number(ctrl.source))));
+    const channel = dom.midiCcChannelSelect
+        ? Math.max(0, Math.min(15, parseInt(dom.midiCcChannelSelect.value, 10) || 0))
+        : 0;
+    const ccValue = Math.max(0, Math.min(127, Math.round((clampedDec / 10) * 127)));
+
+    const statusByte = 0xb0 | channel;
+
+    if (midiBridge.output) {
+        try {
+            midiBridge.output.send([statusByte, ccNum, ccValue]);
+            if (dom.ctrlLiveTxStatus) {
+                dom.ctrlLiveTxStatus.textContent = `TX Ch${channel + 1} CC${ccNum} = ${ccValue} (${clampedDec.toFixed(1)})`;
+                dom.ctrlLiveTxStatus.className = 'text-[11px] font-mono text-emerald-400';
+            }
+        } catch (err) {
+            if (dom.ctrlLiveTxStatus) {
+                dom.ctrlLiveTxStatus.textContent = `TX Error: ${err.message}`;
+                dom.ctrlLiveTxStatus.className = 'text-[11px] font-mono text-red-400';
+            }
+        }
+    } else if (dom.ctrlLiveTxStatus) {
+        dom.ctrlLiveTxStatus.textContent = `Local ${clampedDec.toFixed(1)} → CC${ccNum}=${ccValue} (No MIDI OUT)`;
+        dom.ctrlLiveTxStatus.className = 'text-[11px] font-mono text-amber-300';
+    }
+}
+
+function renderLiveControllerKnobs() {
+    if (!dom.ctrlLiveSection || !dom.ctrlLiveKnobsContainer) return;
+
+    const activeList = getActiveControllersList();
+    if (dom.activeCtrlBadge) {
+        dom.activeCtrlBadge.textContent = String(activeList.length);
+    }
+
+    if (activeList.length === 0) {
+        dom.ctrlLiveSection.classList.add('hidden');
+        dom.ctrlLiveKnobsContainer.innerHTML = '';
+        return;
+    }
+
+    dom.ctrlLiveSection.classList.remove('hidden');
+    const labelsMap = getCtrlTargetLabelsMap();
+
+    dom.ctrlLiveKnobsContainer.innerHTML = activeList.map(({ ctrl, idx }) => {
+        const targetLabel = labelsMap[ctrl.target] || ctrl.target.toUpperCase();
+        const currentVal = clampDecimalValue(state.liveCcValues[idx] ?? ctrl.min);
+        const startRaw = decimalToRawMidpoint(currentVal);
+        const angle = rawToAngle(startRaw);
+
+        return `
+        <div class="flex flex-col items-center w-full max-w-[195px]" data-live-ctrl-slot="${idx}">
+            <div class="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400">C${ctrl.slot} · CC ${ctrl.source}</div>
+            <div class="text-[11px] font-mono text-neutral-200 text-center truncate w-full mb-1" title="${targetLabel}">${targetLabel}</div>
+
+            <svg class="live-cc-knob-svg knob-svg w-28 h-28 select-none cursor-ns-resize" viewBox="110 110 292 292" data-slot-idx="${idx}">
+                <ellipse class="knobShadow" cx="256" cy="256" rx="70" ry="70" style="fill: #303030; stroke: #202020; stroke-width: 4px;"/>
+                <ellipse cx="256" cy="256" rx="45" ry="45" style="fill: #060606; stroke: #000000; stroke-width: 3px;"/>
+                <g class="fill-amber-100 stroke-[3.5] stroke-amber-100" stroke-linecap="round">
+                    <text class="stroke-none" style="white-space: pre; font-family: Arial, sans-serif; font-size: 26.49px; font-weight: bold;" text-anchor="middle" dominant-baseline="central" x="204.00" y="346.07">0</text>
+                    <line x1="169.40" y1="306.00" x2="160.74" y2="311.00"/>
+                    <line x1="156.00" y1="256.00" x2="146.00" y2="256.00"/>
+                    <line x1="169.40" y1="206.00" x2="160.74" y2="201.00"/>
+                    <line x1="206.00" y1="169.40" x2="201.00" y2="160.74"/>
+                    <line class="stroke-7" x1="256.00" y1="156.00" x2="256.00" y2="146.00"/>
+                    <line x1="306.00" y1="169.40" x2="311.00" y2="160.74"/>
+                    <line x1="342.60" y1="206.00" x2="351.26" y2="201.00"/>
+                    <line x1="356.00" y1="256.00" x2="366.00" y2="256.00"/>
+                    <line x1="342.60" y1="306.00" x2="351.26" y2="311.00"/>
+                    <text class="stroke-none" style="white-space: pre; font-family: Arial, sans-serif; font-size: 26.49px; font-weight: bold;" text-anchor="middle" dominant-baseline="central" x="308.00" y="346.07">10</text>
+                </g>
+                <g class="liveCcPointer" style="transform: rotate(${angle}deg); transform-origin: 256px 256px;">
+                    <path d="M 249.387 189.974 Q 256 137.152 262.613 189.974 L 275.84 295.617 Q 282.453 348.438 269.227 348.438 L 242.773 348.438 Q 229.547 348.438 236.16 295.617 Z" style="stroke: #555555; fill: #080808; stroke-width: 3px; stroke-linejoin: bevel; stroke-linecap: round;"/>
+                    <path style="fill: none; stroke: #fff8e7; stroke-width: 6px; stroke-linecap: round;" d="M 256 162.01 L 256 204.425"/>
+                </g>
+            </svg>
+
+            <input type="number" class="liveCcValueInput w-20 text-center bg-black text-amber-200 font-mono text-xs py-1 px-2 rounded border border-red-800 focus:outline-none focus:border-amber-500 mt-1" value="${currentVal.toFixed(1)}" min="0" max="10" step="0.1">
+            <div class="text-[10px] font-mono text-neutral-400 mt-1">${ctrl.min.toFixed(1)} – ${ctrl.max.toFixed(1)}</div>
+        </div>
+        `;
+    }).join('');
+
+    dom.ctrlLiveKnobsContainer.querySelectorAll('[data-live-ctrl-slot]').forEach((card) => {
+        const slotIdx = parseInt(card.getAttribute('data-live-ctrl-slot'), 10);
+        const ctrl = state.controllers[slotIdx];
+        const svg = card.querySelector('.live-cc-knob-svg');
+        const pointer = card.querySelector('.liveCcPointer');
+        const input = card.querySelector('.liveCcValueInput');
+
+        const updateFromDecimal = (decVal, emitMidi = true) => {
+            const minDec = Math.min(ctrl.min, ctrl.max);
+            const maxDec = Math.max(ctrl.min, ctrl.max);
+            const clamped = Math.max(minDec, Math.min(maxDec, clampDecimalValue(decVal)));
+            const rounded = Math.round(clamped * 10) / 10;
+            const raw = decimalToRawMidpoint(rounded);
+
+            input.value = rounded.toFixed(1);
+            if (pointer) {
+                pointer.style.transform = `rotate(${rawToAngle(raw)}deg)`;
+            }
+            if (emitMidi) {
+                sendControllerLiveCc(slotIdx, rounded);
+            }
+        };
+
+        input.addEventListener('input', () => {
+            const parsed = parseFloat(input.value);
+            if (!isNaN(parsed)) {
+                updateFromDecimal(parsed, true);
+            }
+        });
+
+        input.addEventListener('blur', () => {
+            const parsed = parseFloat(input.value);
+            updateFromDecimal(isNaN(parsed) ? ctrl.min : parsed, true);
+        });
+
+        let isDragging = false;
+        let startY = 0;
+        let startVal = state.liveCcValues[slotIdx] ?? ctrl.min;
+
+        const onMove = (e) => {
+            if (!isDragging) return;
+            const clientY = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0].clientY);
+            const deltaY = startY - clientY;
+            const deltaDec = (deltaY / 160) * 10;
+            updateFromDecimal(startVal + deltaDec, true);
+        };
+
+        const onEnd = () => {
+            isDragging = false;
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup', onEnd);
+            document.removeEventListener('touchmove', onMove);
+            document.removeEventListener('touchend', onEnd);
+        };
+
+        svg.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startY = e.clientY;
+            startVal = state.liveCcValues[slotIdx] ?? ctrl.min;
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onEnd);
+        });
+
+        svg.addEventListener('touchstart', (e) => {
+            isDragging = true;
+            startY = e.touches[0].clientY;
+            startVal = state.liveCcValues[slotIdx] ?? ctrl.min;
+            document.addEventListener('touchmove', onMove);
+            document.addEventListener('touchend', onEnd);
+        }, { passive: true });
+
+        svg.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const cur = state.liveCcValues[slotIdx] ?? ctrl.min;
+            const step = e.deltaY < 0 ? 0.1 : -0.1;
+            updateFromDecimal(cur + step, true);
+        }, { passive: false });
+    });
+}
+
+function renderControllerSubTabs() {
+    if (!dom.ctrlSubTabs) return;
+    dom.ctrlSubTabs.innerHTML = state.controllers.map((ctrl) => {
+        const isSelected = ctrl.slot === state.activeCtrlSlot;
+        const isActive = isControllerLiveActive(ctrl);
+        const activeClasses = isSelected
+            ? 'bg-amber-600 text-slate-950 border-amber-400 font-bold'
+            : isActive
+                ? 'bg-neutral-900 text-amber-300 border-amber-600/60 hover:bg-neutral-800'
+                : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-neutral-200';
+
+        return `
+        <button type="button" data-ctrl-tab="${ctrl.slot}" role="tab" aria-selected="${isSelected}"
+            class="px-2 py-1.5 rounded border font-mono text-xs transition-all flex items-center justify-center gap-1 ${activeClasses}">
+            <span>C${ctrl.slot}</span>
+            <span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-neutral-600'}"></span>
+        </button>
+        `;
+    }).join('');
+
+    dom.ctrlSubTabs.querySelectorAll('[data-ctrl-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            state.activeCtrlSlot = parseInt(btn.getAttribute('data-ctrl-tab'), 10) || 1;
+            syncControllerEditorFromState();
+            renderControllerSubTabs();
+        });
+    });
+}
+
+function syncControllerEditorFromState() {
+    const ctrl = state.controllers[state.activeCtrlSlot - 1] || state.controllers[0];
+    if (!ctrl) return;
+
+    if (dom.ctrlActiveSlotTitle) {
+        dom.ctrlActiveSlotTitle.textContent = `Controller ${ctrl.slot} (${formatSourceLabel(ctrl.source)})`;
+    }
+
+    const isLive = isControllerLiveActive(ctrl);
+    if (dom.ctrlActiveSlotStatus) {
+        dom.ctrlActiveSlotStatus.textContent = isLive ? `Live CC ${ctrl.source}` : 'Inactive (EP or OFF)';
+        dom.ctrlActiveSlotStatus.className = isLive
+            ? 'text-[11px] font-mono px-2 py-0.5 rounded bg-teal-950/80 border border-teal-700 text-teal-300'
+            : 'text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-neutral-400';
+    }
+
+    const isEp = Number(ctrl.source) === 0;
+    if (dom.ctrlSourceTypeSelect) {
+        dom.ctrlSourceTypeSelect.value = isEp ? 'ep' : 'cc';
+    }
+    if (dom.ctrlSourceCcSelect) {
+        dom.ctrlSourceCcSelect.disabled = isEp;
+        if (!isEp && ALLOWED_CC_NUMBERS.includes(Number(ctrl.source))) {
+            dom.ctrlSourceCcSelect.value = String(ctrl.source);
+        }
+    }
+    if (dom.ctrlTargetSelect) {
+        dom.ctrlTargetSelect.value = ctrl.target;
+    }
+    if (dom.ctrlMinInput) {
+        dom.ctrlMinInput.value = Number(ctrl.min).toFixed(1);
+    }
+    if (dom.ctrlMaxInput) {
+        dom.ctrlMaxInput.value = Number(ctrl.max).toFixed(1);
+    }
+}
+
+function initControllerMapping() {
+    if (dom.ctrlSourceCcSelect) {
+        dom.ctrlSourceCcSelect.innerHTML = ALLOWED_CC_NUMBERS
+            .map((cc) => `<option value="${cc}">CC ${cc}</option>`)
+            .join('');
+    }
+
+    if (dom.ctrlTargetSelect) {
+        const targetsMap = getCtrlTargetsMap();
+        const labelsMap = getCtrlTargetLabelsMap();
+        dom.ctrlTargetSelect.innerHTML = Object.entries(targetsMap)
+            .sort(([a], [b]) => Number(a) - Number(b))
+            .map(([, key]) => `<option value="${key}">${labelsMap[key] || key}</option>`)
+            .join('');
+    }
+
+    const commitSlotChange = (mutator) => {
+        const idx = state.activeCtrlSlot - 1;
+        const current = state.controllers[idx];
+        if (!current) return;
+        mutator(current);
+        state.controllers[idx] = normalizeControllerSlot(current, current.slot);
+        syncControllerEditorFromState();
+        renderControllerSubTabs();
+        renderLiveControllerKnobs();
+    };
+
+    if (dom.ctrlSourceTypeSelect) {
+        dom.ctrlSourceTypeSelect.addEventListener('change', () => {
+            commitSlotChange((slot) => {
+                if (dom.ctrlSourceTypeSelect.value === 'ep') {
+                    slot.source = 0;
+                } else {
+                    const ccVal = parseInt(dom.ctrlSourceCcSelect?.value, 10);
+                    slot.source = ALLOWED_CC_NUMBERS.includes(ccVal) ? ccVal : 1;
+                }
+            });
+        });
+    }
+
+    if (dom.ctrlSourceCcSelect) {
+        dom.ctrlSourceCcSelect.addEventListener('change', () => {
+            commitSlotChange((slot) => {
+                const ccVal = parseInt(dom.ctrlSourceCcSelect.value, 10);
+                slot.source = ALLOWED_CC_NUMBERS.includes(ccVal) ? ccVal : 1;
+            });
+        });
+    }
+
+    if (dom.ctrlTargetSelect) {
+        dom.ctrlTargetSelect.addEventListener('change', () => {
+            commitSlotChange((slot) => {
+                slot.target = dom.ctrlTargetSelect.value;
+            });
+        });
+    }
+
+    if (dom.ctrlMinInput) {
+        dom.ctrlMinInput.addEventListener('change', () => {
+            commitSlotChange((slot) => {
+                slot.min = parseFloat(dom.ctrlMinInput.value);
+            });
+        });
+    }
+
+    if (dom.ctrlMaxInput) {
+        dom.ctrlMaxInput.addEventListener('change', () => {
+            commitSlotChange((slot) => {
+                slot.max = parseFloat(dom.ctrlMaxInput.value);
+            });
+        });
+    }
+
+    renderControllerSubTabs();
+    syncControllerEditorFromState();
+    renderLiveControllerKnobs();
+}
+
+// ============================================================================
 // Storage & Preset Serialization ([raw, decimal] Tuple Format)
 // ============================================================================
 
@@ -786,7 +1247,8 @@ function getCurrentSettings() {
         reverbType: dom.fxReverbType ? dom.fxReverbType.value : '',
         reverbLevel: getSliderTuple(dom.fxReverbLevel),
         spSimEnable: dom.spSimEnable ? dom.spSimEnable.checked : false,
-        spSimType: dom.spSimType ? dom.spSimType.value : ''
+        spSimType: dom.spSimType ? dom.spSimType.value : '',
+        controllers: state.controllers.map((c, idx) => normalizeControllerSlot(c, idx + 1))
     };
 
     KNOBS_CONFIG.forEach((knob) => {
@@ -844,6 +1306,18 @@ function applyMotorizedSettings(settings) {
     if (settings.spSimType && settings.spSimType !== 'Off' && dom.spSimType) {
         dom.spSimType.value = settings.spSimType;
     }
+
+    const incomingCtrls = Array.isArray(settings.controllers) ? settings.controllers : [];
+    state.controllers = Array.from({ length: 8 }, (_, idx) => {
+        const matched = incomingCtrls.find((c) => c && Number(c.slot) === idx + 1) || incomingCtrls[idx];
+        const normalized = normalizeControllerSlot(matched, idx + 1);
+        state.liveCcValues[idx] = normalized.min;
+        return normalized;
+    });
+
+    renderControllerSubTabs();
+    syncControllerEditorFromState();
+    renderLiveControllerKnobs();
 }
 
 // ============================================================================
@@ -986,7 +1460,6 @@ async function handleDeletePreset() {
 
 function formatPresetJsonForExport(library) {
     const rawJson = JSON.stringify(library, null, 2);
-    // Keep [raw, decimal] tuples compact on a single line for readability
     return rawJson.replace(/\[\s*(\d+),\s*(\d+(?:\.\d+)?)\s*\]/g, '[$1, $2]');
 }
 
@@ -1187,6 +1660,7 @@ function initApp() {
     initAmpModeSwitch();
     initKnobs();
     initEffectsControls();
+    initControllerMapping();
     initDropdownAndPresets();
 
     updateModLabels();
@@ -1214,20 +1688,19 @@ function updateTemplateUi() {
 
     const rec = window.DG60SysEx?.loadTemplateRecord();
     const hasOut = Boolean(midiBridge.output);
-    const hasTemplate = Boolean(rec);
 
-    if (sendBtn) sendBtn.disabled = !(hasOut && hasTemplate);
-    if (quickSendBtn) quickSendBtn.disabled = !(hasOut && hasTemplate);
+    if (sendBtn) sendBtn.disabled = !hasOut;
+    if (quickSendBtn) quickSendBtn.disabled = !hasOut;
 
     if (!badge || !info) return;
     if (!rec) {
-        badge.textContent = 'Not Saved';
-        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-amber-700/50 text-amber-300';
-        info.textContent = 'Required before sending patches. Load a captured 148-byte .syx dump or capture the next incoming single patch as your template.';
+        badge.textContent = 'Built-in 148B';
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-teal-950/70 border border-teal-700/60 text-teal-300';
+        info.textContent = 'Using built-in 148-byte DG frame automatically. Optionally load or capture a custom .syx template.';
     } else {
-        badge.textContent = `Saved (${rec.length}B)`;
-        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-teal-950/80 border border-teal-700 text-teal-300';
-        info.textContent = `Stored in localStorage (${rec.source}, ${new Date(rec.savedAt).toLocaleString()}).`;
+        badge.textContent = `Custom (${rec.length}B)`;
+        badge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-amber-950/80 border border-amber-700 text-amber-300';
+        info.textContent = `Custom template in localStorage (${rec.source}, ${new Date(rec.savedAt).toLocaleString()}).`;
     }
 }
 
@@ -1236,12 +1709,8 @@ function sendCurrentPatchViaSysEx() {
         showStatus('Connect and select a MIDI Output first.', 'error');
         return;
     }
-    const templateBytes = window.DG60SysEx?.loadTemplateBytes();
-    if (!templateBytes) {
-        showStatus('Load or capture a 148-byte patch template first.', 'error');
-        return;
-    }
     try {
+        const templateBytes = window.DG60SysEx?.loadTemplateBytes() || window.DG60SysEx?.createBasePatchBytes();
         const packet = window.DG60SysEx.jsonToSysEx(getCurrentSettings(), templateBytes);
         midiBridge.output.send(packet);
         showStatus(`Sent ${packet.length}-byte patch dump to amp.`);
@@ -1287,20 +1756,32 @@ async function finalizeBulkCapture() {
 
 function handleIncomingMidiMessage(event) {
     const data = event.data;
-    if (!data || data[0] !== 0xf0) return;
+    if (!data || data.length === 0) return;
 
-    // 1. Multi-packet bulk dump capture mode
+    // 1. Multi-packet bulk dump capture mode (handles multi-chunk SysEx & 1-2s gaps)
     if (midiBridge.bulkActive) {
-        midiBridge.bulkPackets.push(new Uint8Array(data));
+        if (data[0] === 0xf0) {
+            midiBridge.bulkPackets.push(new Uint8Array(data));
+        } else if (midiBridge.bulkPackets.length > 0) {
+            const lastIdx = midiBridge.bulkPackets.length - 1;
+            const prev = midiBridge.bulkPackets[lastIdx];
+            const merged = new Uint8Array(prev.length + data.length);
+            merged.set(prev, 0);
+            merged.set(data, prev.length);
+            midiBridge.bulkPackets[lastIdx] = merged;
+        }
+
         const totalBytes = midiBridge.bulkPackets.reduce((sum, p) => sum + p.length, 0);
         const statusEl = document.getElementById('bulkCaptureStatus');
         if (statusEl) {
-            statusEl.textContent = `Capturing stream: ${midiBridge.bulkPackets.length} packets (${totalBytes} bytes)...`;
+            statusEl.textContent = `Capturing stream: ${midiBridge.bulkPackets.length} packets (${totalBytes} bytes) · waiting up to ${(BULK_PACKET_IDLE_TIMEOUT_MS / 1000).toFixed(1)}s...`;
         }
         clearTimeout(midiBridge.bulkTimer);
-        midiBridge.bulkTimer = setTimeout(finalizeBulkCapture, 1500);
+        midiBridge.bulkTimer = setTimeout(finalizeBulkCapture, BULK_PACKET_IDLE_TIMEOUT_MS);
         return;
     }
+
+    if (data[0] !== 0xf0) return;
 
     // 2. Single-patch dump (148 bytes, F0 ... F7)
     if (data.length === 148 && data[data.length - 1] === 0xf7) {
@@ -1347,6 +1828,14 @@ function bindSelectedMidiOutput() {
     const outSelect = document.getElementById('midiOutputSelect');
     midiBridge.output = outSelect ? midiBridge.access.outputs.get(outSelect.value) || null : null;
     updateTemplateUi();
+    if (dom.ctrlLiveTxStatus) {
+        dom.ctrlLiveTxStatus.textContent = midiBridge.output
+            ? `MIDI OUT: ${midiBridge.output.name || 'Connected'}`
+            : 'MIDI OUT: Standby';
+        dom.ctrlLiveTxStatus.className = midiBridge.output
+            ? 'text-[11px] font-mono text-emerald-400'
+            : 'text-[11px] font-mono text-neutral-400';
+    }
 }
 
 function refreshMidiPorts() {
