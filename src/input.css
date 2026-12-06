@@ -32,7 +32,8 @@ header {
     background-position: 0 0, 4px 4px;
 }
 
-.pointerGroup {
+.pointerGroup,
+.liveCcPointer {
     filter: drop-shadow(#000 0px 0px 15px);
 }
 

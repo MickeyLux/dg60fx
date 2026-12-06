@@ -43,27 +43,6 @@ const FALLBACK_CTRL_TARGETS = {
     0x11: 're'
 };
 
-const FALLBACK_CTRL_TARGET_LABELS = {
-    off: 'OFF',
-    uua: 'Wah pedal [UUA]',
-    bpr: 'Volume (pre preamp) [b.Pr]',
-    apr: 'Volume (post preamp) [A.Pr]',
-    are: 'Volume (post reverb) [A.rE]',
-    tre: 'Tone Control (treble) [trE]',
-    mmd: 'Tone Control (middle) [nnd]',
-    bas: 'Tone Control (bass) [bAS]',
-    pre: 'Tone Control (presence) [PrE]',
-    cp: 'Compressor Setting [CP]',
-    spd: "Mod Effect's Speed [SPd]",
-    dpt: "Mod Effect's Depth [dPt]",
-    sp2: "Mod Effect's 2ry Speed [SP2]",
-    dp2: "Mod Effect's 2ry Depth [dP2]",
-    ti: 'Delay time [ti]',
-    fb: 'Delay feedback [Fb]',
-    le: 'Delay level [LE]',
-    re: 'Reverb Level [rE]'
-};
-
 const KNOBS_CONFIG = [
     { id: 'gain', label: 'Gain', initial: 5.0 },
     { id: 'master', label: 'Master', initial: 5.0 },
@@ -293,8 +272,6 @@ const dom = {
     activeCtrlBadge: document.getElementById('activeCtrlBadge'),
     midiCcChannelSelect: document.getElementById('midiCcChannelSelect'),
     ctrlSubTabs: document.getElementById('ctrlSubTabs'),
-    ctrlActiveSlotTitle: document.getElementById('ctrlActiveSlotTitle'),
-    ctrlActiveSlotStatus: document.getElementById('ctrlActiveSlotStatus'),
     ctrlSourceTypeSelect: document.getElementById('ctrlSourceTypeSelect'),
     ctrlSourceCcSelect: document.getElementById('ctrlSourceCcSelect'),
     ctrlTargetSelect: document.getElementById('ctrlTargetSelect'),
@@ -944,10 +921,9 @@ function renderLiveControllerKnobs() {
 
         return `
         <div class="flex flex-col items-center w-full max-w-[195px]" data-live-ctrl-slot="${idx}">
-            <div class="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400">C${ctrl.slot} · CC ${ctrl.source}</div>
-            <div class="text-[11px] font-mono text-neutral-200 text-center truncate w-full mb-1" title="${targetLabel}">${targetLabel}</div>
+            <h3 class="text-xs font-black uppercase tracking-widest text-amber-100 -mb-2 lg:mb-1 font-brand" title="C${ctrl.slot} · CC ${ctrl.source}">${targetLabel}</h3>
 
-            <svg class="live-cc-knob-svg knob-svg w-28 h-28 select-none cursor-ns-resize" viewBox="110 110 292 292" data-slot-idx="${idx}">
+            <svg class="live-cc-knob-svg knob-svg w-31 h-30 lg:w-37 lg:h-36 select-none cursor-ns-resize" viewBox="110 110 292 292" data-slot-idx="${idx}">
                 <ellipse class="knobShadow" cx="256" cy="256" rx="70" ry="70" style="fill: #303030; stroke: #202020; stroke-width: 4px;"/>
                 <ellipse cx="256" cy="256" rx="45" ry="45" style="fill: #060606; stroke: #000000; stroke-width: 3px;"/>
                 <g class="fill-amber-100 stroke-[3.5] stroke-amber-100" stroke-linecap="round">
@@ -969,8 +945,10 @@ function renderLiveControllerKnobs() {
                 </g>
             </svg>
 
-            <input type="number" class="liveCcValueInput w-20 text-center bg-black text-amber-200 font-mono text-xs py-1 px-2 rounded border border-red-800 focus:outline-none focus:border-amber-500 mt-1" value="${currentVal.toFixed(1)}" min="0" max="10" step="0.1">
-            <div class="text-[10px] font-mono text-neutral-400 mt-1">${ctrl.min.toFixed(1)} – ${ctrl.max.toFixed(1)}</div>
+            <div class="-mt-2 lg:mt-2 flex flex-col items-center">
+                <input type="number" class="liveCcValueInput w-20 text-center bg-black text-amber-200 font-mono text-xs py-1 px-2 rounded border border-red-800 focus:outline-none focus:border-amber-500 mt-1" value="${currentVal.toFixed(1)}" min="0" max="10" step="0.1">
+                <div class="text-[10px] font-mono text-neutral-400 mt-1">${ctrl.min.toFixed(1)} – ${ctrl.max.toFixed(1)}</div>
+            </div>
         </div>
         `;
     }).join('');
@@ -1087,18 +1065,6 @@ function renderControllerSubTabs() {
 function syncControllerEditorFromState() {
     const ctrl = state.controllers[state.activeCtrlSlot - 1] || state.controllers[0];
     if (!ctrl) return;
-
-    if (dom.ctrlActiveSlotTitle) {
-        dom.ctrlActiveSlotTitle.textContent = `Controller ${ctrl.slot} (${formatSourceLabel(ctrl.source)})`;
-    }
-
-    const isLive = isControllerLiveActive(ctrl);
-    if (dom.ctrlActiveSlotStatus) {
-        dom.ctrlActiveSlotStatus.textContent = isLive ? `Live CC ${ctrl.source}` : 'Inactive (EP or OFF)';
-        dom.ctrlActiveSlotStatus.className = isLive
-            ? 'text-[11px] font-mono px-2 py-0.5 rounded bg-teal-950/80 border border-teal-700 text-teal-300'
-            : 'text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-neutral-400';
-    }
 
     const isEp = Number(ctrl.source) === 0;
     if (dom.ctrlSourceTypeSelect) {

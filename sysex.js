@@ -129,23 +129,23 @@ const CTRL_TARGETS = {
 
 const CTRL_TARGET_LABELS = {
   off: "OFF",
-  uua: "Wah pedal [UUA]",
-  bpr: "Volume (pre preamp) [b.Pr]",
-  apr: "Volume (post preamp) [A.Pr]",
-  are: "Volume (post reverb) [A.rE]",
-  tre: "Tone Control (treble) [trE]",
-  mmd: "Tone Control (middle) [nnd]",
-  bas: "Tone Control (bass) [bAS]",
-  pre: "Tone Control (presence) [PrE]",
-  cp: "Compressor Setting [CP]",
-  spd: "Mod Effect's Speed [SPd]",
-  dpt: "Mod Effect's Depth [dPt]",
-  sp2: "Mod Effect's 2ry Speed [SP2]",
-  dp2: "Mod Effect's 2ry Depth [dP2]",
-  ti: "Delay time [ti]",
-  fb: "Delay feedback [Fb]",
-  le: "Delay level [LE]",
-  re: "Reverb Level [rE]"
+  uua: "Wah",
+  bpr: "Vol PreP",
+  apr: "Vol PostP",
+  are: "Vol PostR",
+  tre: "Treble",
+  mmd: "Middle",
+  bas: "Bass",
+  pre: "Presence",
+  cp: "Comp",
+  spd: "Mod Speed",
+  dpt: "Mod Depth",
+  sp2: "Mod 2ry Speed",
+  dp2: "Mod 2ry Depth",
+  ti: "Del Time",
+  fb: "Del Feedback",
+  le: "Del Level",
+  re: "Rev Level"
 };
 
 function invertMap(obj) {

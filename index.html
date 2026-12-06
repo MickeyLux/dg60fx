@@ -15,15 +15,15 @@
     <link rel="apple-touch-icon" href="icon.svg">
     <link rel="stylesheet" href="output.css">
 </head>
-<body class="bg-tolex text-slate-100 min-h-screen flex flex-col items-center p-4">
+<body class="text-slate-100 min-h-screen flex flex-col items-center">
 
     <!-- Amp Faceplate Container (Yamaha DG Style chassis) -->
-    <div class="w-full max-w-8xl md:max-w-6xl bg-neutral-950 border-4 border-neutral-800 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.9)] overflow-hidden">
+    <div class="w-full overflow-hidden pb-4 lg:max-w-8xl md:max-w-6xl md:bg-neutral-950 md:border-4 md:border-neutral-800 md:rounded-xl md:shadow-[0_20px_50px_rgba(0,0,0,0.9)]">
         
         <!-- Top Bar / Gold Metal Trim Accent -->
-        <div class="bg-linear-to-r from-amber-700 via-amber-500 to-amber-700 h-2 w-full"></div>
+        <div class="hidden md:bg-linear-to-r from-amber-700 via-amber-500 to-amber-700 md:h-2 md:w-full"></div>
         
-        <div class="p-6 md:p-10">
+        <div class="md:p-10">
             <!-- Header / Brand (Hidden below md for compact mobile bar) -->
             <div class="hidden md:flex flex-col md:flex-row justify-between items-center mb-6 border-b border-neutral-800 pb-5 gap-4">
                 <div class="flex items-center gap-4">
@@ -37,7 +37,7 @@
             </div>
 
             <!-- Preset Management Bar (Compact single-row bar on mobile < md, full bar on md+) -->
-            <div class="mb-4 md:mb-6 py-1 md:py-4 flex flex-col lg:flex-row gap-2 md:gap-4 justify-between items-center">
+            <div class="mb-2 sm:mb-4 md:py-4 md:mb-6 flex flex-col lg:flex-row gap-2 md:gap-4 justify-between items-center">
                 
                 <!-- Combined Preset Input, Custom Dropdown & Mobile 3-Dot Menu -->
                 <div class="flex w-full lg:w-auto gap-2 items-center flex-nowrap">
@@ -68,7 +68,7 @@
                         </button>
 
                         <!-- Mobile Dropdown Actions -->
-                        <div id="mobileActionMenu" class="hidden absolute right-0 mt-1 w-44 bg-neutral-900 border border-neutral-700 rounded-lg shadow-2xl z-50 py-1 text-xs font-mono">
+                        <div id="mobileActionMenu" class="hidden absolute right-0 mt-1 w-44 bg-neutral-900 border border-neutral-700 rounded-lg shadow-2xl z-50 py-1 text-xs">
                             <button type="button" data-proxy-click="savePresetBtn" class="w-full px-3 py-2.5 text-left text-amber-400 hover:bg-neutral-800 flex items-center gap-2.5 font-bold">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
@@ -306,7 +306,7 @@
                                         <div class="w-8 h-4 bg-neutral-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-600"></div>
                                     </label>
                                 </div>
-                                <select id="fxModType" class="bg-neutral-900 text-amber-200 font-mono text-xs py-1 px-2 rounded border border-neutral-700">
+                                <select id="fxModType" class="bg-neutral-900 text-amber-200 text-xs py-1 px-2 rounded border border-neutral-700">
                                     <option value="Chorus">Chorus</option>
                                     <option value="Flanger">Flanger</option>
                                     <option value="Phaser">Phaser</option>
@@ -358,7 +358,7 @@
                                         <div class="w-8 h-4 bg-neutral-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-600"></div>
                                     </label>
                                 </div>
-                                <select id="fxDelayType" class="bg-neutral-900 text-amber-200 font-mono text-xs py-1 px-2 rounded border border-neutral-700">
+                                <select id="fxDelayType" class="bg-neutral-900 text-amber-200 text-xs py-1 px-2 rounded border border-neutral-700">
                                     <option value="Digital">Digital</option>
                                     <option value="Tape">Tape Echo</option>
                                 </select>
@@ -400,13 +400,13 @@
                                         <div class="w-8 h-4 bg-neutral-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-600"></div>
                                     </label>
                                 </div>
-                                <select id="fxReverbType" class="bg-neutral-900 text-amber-200 font-mono text-xs py-1 px-2 rounded border border-neutral-700">
+                                <select id="fxReverbType" class="bg-neutral-900 text-amber-200 text-xs py-1 px-2 rounded border border-neutral-700">
                                     <option value="Spring">Spring</option>
                                     <option value="Hall">Hall</option>
                                     <option value="Plate">Plate</option>
                                 </select>
                             </div>
-                            <div class="space-y-3 pt-2">
+                            <div class="space-y-3">
                                 <div>
                                     <div class="flex justify-between text-xs text-neutral-300 mb-1">
                                         <span>Level</span>
@@ -415,13 +415,8 @@
                                     <input type="range" id="fxReverbLevel" min="0" max="10" step="0.1" value="3.0" class="w-full accent-amber-500 bg-neutral-800 rounded">
                                 </div>
                             </div>
-                        </div>
-                    </div>
-
-                    <!-- 5. SPEAKER SIMULATION -->
-                    <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-col justify-between">
-                        <div>
-                            <div class="flex justify-between items-center mb-3">
+                            
+                            <div class="flex justify-between items-center mt-5 mb-2">
                                 <div class="flex items-center gap-2">
                                     <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">SP.SIM</h4>
                                     <label class="relative inline-flex items-center cursor-pointer">
@@ -429,12 +424,7 @@
                                         <div class="w-8 h-4 bg-neutral-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-600"></div>
                                     </label>
                                 </div>
-                                <span class="text-xs text-neutral-400 font-mono">CAB TYPE</span>
-                            </div>
-                            <div class="space-y-3">
-                                <div>
-                                    <label class="block text-xs text-neutral-300 mb-1">Cabinet Simulation</label>
-                                    <select id="spSimType" class="w-full bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2 rounded border border-neutral-700 focus:outline-none focus:border-amber-500">
+                                <select id="spSimType" class="bg-neutral-900 text-amber-200 text-xs py-1 px-2 rounded border border-neutral-700">
                                         <option value="A42">A42: American 4x12</option>
                                         <option value="b42">b42: British 4x12</option>
                                         <option value="m42">m42: Modern 4x12</option>
@@ -451,22 +441,20 @@
                                         <option value="H12">H12: Hybrid 1x12</option>
                                         <option value="410">410: Generic 4x10</option>
                                         <option value="210">210: Generic 2x10</option>
-                                    </select>
-                                </div>
-                                <div class="p-3 bg-neutral-900/80 rounded border border-neutral-800 text-[11px] text-neutral-400">
-                                    Speaker simulation should only be enabled when using the line outputs.
-                                </div>
+                                </select>
                             </div>
                         </div>
+                        <div class="p-3 bg-neutral-900/80 rounded border border-neutral-800 text-[11px] text-neutral-400">
+                            Speaker simulation should only be enabled when using the line outputs.
+                        </div>
                     </div>
-
                 </div>
             </div>
 
             <!-- TAB 3: CONTROLLER MAPPING (8 Slot Tabs + Live CC Knobs) -->
             <div id="tabCtrlContent" class="hidden bg-linear-to-b from-[#8c1c24] via-[#75141b] to-[#590b11] px-6 py-3 lg:py-10 rounded-xl border-2 border-red-700/60 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)]">
                 <!-- Live CC Knobs Section (Shown when >= 1 slot has source != EP and target != OFF) -->
-                <div id="ctrlLiveSection" class="hidden">
+                <div id="ctrlLiveSection" class="hidden pb-4 md:pb-5">
                     <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">LIVE MIDI CC CONTROLS</h4>
@@ -474,9 +462,9 @@
                         </div>
                         <span id="ctrlLiveTxStatus" class="text-[11px] font-mono text-neutral-400">MIDI OUT: Standby</span>
                     </div>
-                    <div id="ctrlLiveKnobsContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5 justify-items-center items-start pt-1"></div>
+                    <div id="ctrlLiveKnobsContainer" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 lg:ml-2 gap-4 justify-items-center items-start pt-1"></div>
                 </div>
-                <div class="pt-4 md:pt-5 space-y-4">
+                <div class="space-y-4">
                     <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">CONTROLLER MATRIX (8 SLOTS)</h4>
@@ -510,11 +498,6 @@
 
                     <!-- Active Slot Editor Card -->
                     <div id="ctrlSlotEditor" class="space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span id="ctrlActiveSlotTitle" class="font-mono text-xs font-bold text-amber-300 uppercase">Controller 1</span>
-                            <span id="ctrlActiveSlotStatus" class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-neutral-400">Inactive (EP or OFF)</span>
-                        </div>
-
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <!-- Source -->
                             <div>
