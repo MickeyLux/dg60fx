@@ -269,7 +269,7 @@
 
             <!-- TAB 2: EFFECTS & CAB SIM -->
             <div id="tabFxContent" class="hidden bg-linear-to-b from-[#8c1c24] via-[#75141b] to-[#590b11] px-6 py-3 lg:py-10 rounded-xl border-2 border-red-700/60 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)]">
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     
                     <!-- 1. COMPRESSOR -->
                     <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-col justify-between">
@@ -452,28 +452,32 @@
             </div>
 
             <!-- TAB 3: CONTROLLER MAPPING (8 Slot Tabs + Live CC Knobs) -->
-            <div id="tabCtrlContent" class="hidden bg-linear-to-b from-[#8c1c24] via-[#75141b] to-[#590b11] px-6 py-3 lg:py-10 rounded-xl border-2 border-red-700/60 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)]">
+            <div id="tabCtrlContent" class="hidden bg-linear-to-b from-[#8c1c24] via-[#75141b] to-[#590b11] px-4 sm:px-6 py-3 lg:py-10 rounded-xl border-2 border-red-700/60 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)] space-y-5">
                 <!-- Live CC Knobs Section (Shown when >= 1 slot has source != EP and target != OFF) -->
-                <div id="ctrlLiveSection" class="hidden pb-4 md:pb-5">
-                    <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">LIVE MIDI CC CONTROLS</h4>
-                            <p id="ctrlLiveHint" class="text-[11px] font-mono text-neutral-400">Adjust knobs (0.0–10.0) to send full 0–127 CC on release.</p>
-                        </div>
-                        <span id="ctrlLiveTxStatus" class="text-[11px] font-mono text-neutral-400">MIDI OUT: Standby</span>
+                <div id="ctrlLiveSection" class="hidden flex items-stretch gap-3">
+                    <div class="w-8 sm:w-9 shrink-0 bg-black/50 border border-red-900/60 rounded-xl flex items-center justify-center py-3">
+                        <span class="[writing-mode:vertical-rl] rotate-180 font-brand font-bold text-amber-200 text-xs tracking-widest uppercase whitespace-nowrap select-none">LIVE CC</span>
                     </div>
-                    <div id="ctrlLiveKnobsContainer" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 lg:ml-2 gap-4 justify-items-center items-start pt-1"></div>
+                    <div class="flex-1 min-w-0 space-y-3">
+                        <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-wrap items-center justify-between gap-2">
+                            <span id="ctrlLiveTxStatus" class="text-[11px] font-mono text-neutral-400">MIDI OUT: Standby</span>
+                        </div>
+                        <div id="ctrlLiveKnobsContainer" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 lg:ml-2 gap-4 justify-items-center items-start pt-1"></div>
+                    </div>
                 </div>
-                <div class="space-y-4">
-                    <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">CONTROLLER MATRIX (8 SLOTS)</h4>
-                            <p class="text-[11px] font-mono text-neutral-400">Source: EP (0) or MIDI CC (1–31, 64–95) · Range: 0.0–10.0</p>
-                        </div>
-                        <button type="button" id="resetLiveCcCacheBtn" class="bg-neutral-900 hover:bg-neutral-800 text-amber-200 font-mono text-xs py-1.5 px-3 rounded border border-neutral-700 transition-colors">
-                            Reset CC Cache
-                        </button>
+
+                <!-- Controller Matrix Section -->
+                <div class="flex items-stretch gap-3">
+                    <div class="w-8 sm:w-9 shrink-0 bg-black/50 border border-red-900/60 rounded-xl flex items-center justify-center py-3">
+                        <span class="[writing-mode:vertical-rl] rotate-180 font-brand font-bold text-amber-200 text-xs tracking-widest uppercase whitespace-nowrap select-none">MATRIX</span>
                     </div>
+                    <div class="flex-1 min-w-0 space-y-4">
+                        <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-[11px] font-mono text-neutral-400">Source: EP (0) or MIDI CC (1–31, 64–95) · Range: 0.0–10.0</p>
+                            <button type="button" id="resetLiveCcCacheBtn" class="bg-neutral-900 hover:bg-neutral-800 text-amber-200 font-mono text-xs py-1.5 px-3 rounded border border-neutral-700 transition-colors">
+                                Reset CC Cache
+                            </button>
+                        </div>
 
                     <!-- 8 Small Controller Slot Tabs -->
                     <div id="ctrlSubTabs" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5" role="tablist" aria-label="Controller Slots"></div>
@@ -511,6 +515,7 @@
                                 <input type="number" id="ctrlMaxInput" min="0" max="10" step="0.1" value="10.0" class="w-full bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2.5 rounded border border-neutral-700 focus:outline-none focus:border-amber-500">
                             </div>
                         </div>
+                    </div>
                     </div>
                 </div>
             </div>
@@ -602,7 +607,6 @@
                                     <input type="checkbox" id="autoSendPatchCheckbox" class="accent-amber-500 w-4 h-4 rounded">
                                     <span>Auto-Send Patch Dump on Edit (3s idle)</span>
                                 </label>
-
                             </div>
                         </div>
                     </div>

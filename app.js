@@ -18,7 +18,7 @@ const KNOB_RAW_DRAG_SENSITIVITY = 1.25; // ~204 px drag spans full 0..255 raw ra
 const AMP_DRAG_STEP_PX = 25;
 const MOTOR_ANIMATION_DURATION_MS = 650;
 const BULK_PACKET_IDLE_TIMEOUT_MS = 4500; // Accounts for 1-2s inter-packet delays during bulk dump
-const BULK_RESTORE_FRAME_DELAY_MS = 1000; // Pause (ms) between SysEx frames when sending a full backup back to the amp
+const BULK_RESTORE_FRAME_DELAY_MS = 1500; // Pause (ms) between SysEx frames when sending a full backup back to the amp
 
 const ALLOWED_CC_NUMBERS = [
     ...Array.from({ length: 31 }, (_, i) => i + 1),
@@ -241,8 +241,12 @@ function normalizeControllerSlot(rawSlot, slotNumber) {
     };
 }
 
+function isControllerAssigned(ctrl) {
+    return ctrl && isValidSourceValue(ctrl.source) && ctrl.target !== 'off';
+}
+
 function isControllerLiveActive(ctrl) {
-    return ctrl && Number(ctrl.source) !== 0 && isValidSourceValue(ctrl.source) && ctrl.target !== 'off';
+    return isControllerAssigned(ctrl) && Number(ctrl.source) !== 0;
 }
 
 // ============================================================================
@@ -972,8 +976,9 @@ function renderLiveControllerKnobs() {
     if (!dom.ctrlLiveSection || !dom.ctrlLiveKnobsContainer) return;
 
     const activeList = getActiveControllersList();
+    const assignedCount = state.controllers.filter((ctrl) => isControllerAssigned(ctrl)).length;
     if (dom.activeCtrlBadge) {
-        dom.activeCtrlBadge.textContent = String(activeList.length);
+        dom.activeCtrlBadge.textContent = String(assignedCount);
     }
 
     if (activeList.length === 0) {
@@ -1116,18 +1121,27 @@ function renderControllerSubTabs() {
     if (!dom.ctrlSubTabs) return;
     dom.ctrlSubTabs.innerHTML = state.controllers.map((ctrl) => {
         const isSelected = ctrl.slot === state.activeCtrlSlot;
-        const isActive = isControllerLiveActive(ctrl);
+        const isAssigned = isControllerAssigned(ctrl);
+        const isLiveCc = isControllerLiveActive(ctrl);
+        const isEpAssigned = isAssigned && Number(ctrl.source) === 0;
+
         const activeClasses = isSelected
             ? 'bg-amber-600 text-slate-950 border-amber-400 font-bold'
-            : isActive
+            : isAssigned
                 ? 'bg-neutral-900 text-amber-300 border-amber-600/60 hover:bg-neutral-800'
                 : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:text-neutral-200';
+
+        const dotClass = isLiveCc
+            ? 'bg-emerald-400'
+            : isEpAssigned
+                ? 'bg-yellow-400'
+                : 'bg-neutral-600';
 
         return `
         <button type="button" data-ctrl-tab="${ctrl.slot}" role="tab" aria-selected="${isSelected}"
             class="px-2 py-1.5 rounded border font-mono text-xs transition-all flex items-center justify-center gap-1 ${activeClasses}">
             <span>C${ctrl.slot}</span>
-            <span class="w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-neutral-600'}"></span>
+            <span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span>
         </button>
         `;
     }).join('');
@@ -2495,7 +2509,6 @@ function initApp() {
     initEffectsControls();
     initControllerMapping();
     initDropdownAndPresets();
-
     updateModLabels();
     refreshPresetSuggestions();
     initMidiBridge();
