@@ -972,6 +972,31 @@ function commitControllerLiveCc(slotIndex, valueDecimal) {
     }
 }
 
+function syncActiveControllersToAmp(isAutoSend = false) {
+    const activeList = getActiveControllersList();
+    if (!activeList.length) return 0;
+
+    // Force fresh CC transmission after a patch dump so the amp reflects current UI live CC positions
+    resetLiveCcCache();
+
+    let sentCount = 0;
+    for (const { idx } of activeList) {
+        const beforeCc = state.lastSentCc[idx];
+        commitControllerLiveCc(idx, state.liveCcValues[idx] ?? 0.0);
+        if (state.lastSentCc[idx] !== beforeCc) {
+            sentCount++;
+        }
+    }
+
+    if (sentCount > 0 && dom.ctrlLiveTxStatus) {
+        const prefix = isAutoSend ? 'Auto-sync' : 'Synced';
+        dom.ctrlLiveTxStatus.textContent = `${prefix}: ${sentCount} live CC${sentCount === 1 ? '' : 's'} sent`;
+        dom.ctrlLiveTxStatus.className = 'text-[11px] font-mono text-emerald-400';
+    }
+
+    return sentCount;
+}
+
 function renderLiveControllerKnobs() {
     if (!dom.ctrlLiveSection || !dom.ctrlLiveKnobsContainer) return;
 
@@ -1905,6 +1930,7 @@ function sendCurrentPatchViaSysEx(isAutoSend = false) {
             return false;
         }
         cancelPendingAutoSend();
+        syncActiveControllersToAmp(isAutoSend);
         if (!isAutoSend) {
             showStatus(`Sent ${packet.length}-byte patch dump to amp.`);
         }
