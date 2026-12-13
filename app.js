@@ -650,7 +650,7 @@ function createKnobHTML(knob) {
 }
 
 function rawToAngle(raw) {
-    return MIN_KNOB_ANGLE + (clampRawByte(raw) / 255) * (MAX_KNOB_ANGLE - MIN_KNOB_ANGLE);
+    return MIN_KNOB_ANGLE + (clampRawByte(raw) / 255) * (MAX_KNOB_ANGLE - MIN_KNOB_ANGLE) - 2;
 }
 
 function initKnobs() {
@@ -1872,6 +1872,7 @@ function stripActiveSensing(data) {
 }
 
 function sendMidiBytesSafe(bytes) {
+//    console.log(bytes);
     let out = midiBridge.output;
     if ((!out || out.state !== 'connected') && midiBridge.access && midiBridge.desiredOutput) {
         const rebound = findMatchingPort(midiBridge.access.outputs, midiBridge.desiredOutput);
@@ -1930,7 +1931,7 @@ function sendCurrentPatchViaSysEx(isAutoSend = false) {
             return false;
         }
         cancelPendingAutoSend();
-        syncActiveControllersToAmp(isAutoSend);
+        // syncActiveControllersToAmp(isAutoSend);
         if (!isAutoSend) {
             showStatus(`Sent ${packet.length}-byte patch dump to amp.`);
         }
@@ -2033,7 +2034,7 @@ function handleIncomingMidiMessage(event) {
         if (midiBridge.autoReceive) {
             const decoded = window.DG60SysEx.sysExToJson(u8);
             applyMotorizedSettings(decoded, { fromIncomingMidi: true, triggerAutoSend: false });
-            if (dom.presetNameInput && !dom.presetNameInput.value.trim()) {
+            if (dom.presetNameInput/* && !dom.presetNameInput.value.trim() */) {
                 dom.presetNameInput.value = 'Amp Dump';
             }
             showStatus(`Received single patch from amp (${decoded.ampMode}).`);
@@ -2413,7 +2414,7 @@ function initMidiBridge() {
         }
     });
 
-    if (sendBtn) sendBtn.addEventListener('click', () => sendCurrentPatchViaSysEx(false));
+    // if (sendBtn) sendBtn.addEventListener('click', () => sendCurrentPatchViaSysEx(false));
     if (quickSendBtn) quickSendBtn.addEventListener('click', () => sendCurrentPatchViaSysEx(false));
 
     if (captureTemplateBtn) {

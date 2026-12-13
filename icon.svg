@@ -32,7 +32,19 @@
     <ellipse style="fill: url(#redKnobGradient); stroke: rgb(0, 0, 0); stroke-width: 4px; fill-opacity: 1;" cx="256" cy="256" rx="140" ry="140" />
 	  <ellipse cx="256" cy="256" rx="70" ry="70" style="fill: #303030; stroke: #202020; stroke-width: 4px;" filter="url(#ringShadow)"/>
 	  <ellipse cx="256" cy="256" rx="45" ry="45" style="fill: #060606; stroke: #000000; stroke-width: 3px;"/>
-    <g style="">
+    <g style="stroke: #fef3c6; stroke-width: 5px; stroke-linecap: round;">
+      <text style="stroke: none; white-space: pre; fill: rgb(255, 255, 200); font-family: Arial, sans-serif; font-size: 35px; font-weight: bold;" text-anchor="middle" dominant-baseline="central" x="204.00" y="346.07">0</text>
+      <line x1="169.40" y1="306.00" x2="160.74" y2="311.00"/>
+      <line x1="156.00" y1="256.00" x2="146.00" y2="256.00"/>
+      <line x1="169.40" y1="206.00" x2="160.74" y2="201.00"/>
+      <line x1="206.00" y1="169.40" x2="201.00" y2="160.74"/>
+      <line style="stroke-width: 8;" x1="256.00" y1="156.00" x2="256.00" y2="146.00"/>
+      <line x1="306.00" y1="169.40" x2="311.00" y2="160.74"/>
+      <line x1="342.60" y1="206.00" x2="351.26" y2="201.00"/>
+      <line x1="356.00" y1="256.00" x2="366.00" y2="256.00"/>
+      <line x1="342.60" y1="306.00" x2="351.26" y2="311.00"/>
+      <text style="stroke: none; white-space: pre; fill: rgb(255, 255, 200); font-family: Arial, sans-serif; font-size: 35px; font-weight: bold;" text-anchor="middle" dominant-baseline="central" x="308.00" y="346.07">10</text>
+<!--
       <text style="white-space: pre; fill: rgb(255, 255, 200); font-family: Arial, sans-serif; font-size: 35px; font-weight: bold;" x="245" y="155">5</text>
       <text style="white-space: pre; fill: rgb(255, 255, 200); font-family: Arial, sans-serif; font-size: 35px; font-weight: bold;" x="187" y="365">0</text>
       <text style="white-space: pre; fill: rgb(255, 255, 200); font-family: Arial, sans-serif; font-size: 35px; font-weight: bold;" x="145" y="322">1</text>
@@ -44,12 +56,13 @@
       <text style="white-space: pre; fill: rgb(255, 255, 200); font-family: Arial, sans-serif; font-size: 35px; font-weight: bold;" x="362" y="265">8</text>
       <text style="white-space: pre; fill: rgb(255, 255, 200); font-family: Arial, sans-serif; font-size: 35px; font-weight: bold;" x="345" y="322">9</text>
       <text style="white-space: pre; fill: rgb(255, 255, 200); font-family: Arial, sans-serif; font-size: 35px; font-weight: bold;" x="290" y="365">10</text>
-    </g>
+-->    </g>
     <g style="filter: drop-shadow(#000 0px 0px 15px);" transform="rotate(60 256 256)">
       <path d="M 249.387 189.974 Q 256 137.152 262.613 189.974 L 275.84 295.617 Q 282.453 348.438 269.227 348.438 L 242.773 348.438 Q 229.547 348.438 236.16 295.617 Z" style="stroke: #555555; fill: #080808; stroke-width: 4px; stroke-linejoin: bevel; stroke-linecap: round; paint-order: fill markers; transform-box: fill-box; transform-origin: 50% 50%;" />
       <path style="fill: none; stroke: rgb(255, 255, 200); stroke-linecap: round; stroke-width: 5px;" d="M 256 167.01 L 256 204.425" />
     </g>
   </g>
+  
   <!-- Glanz-Overlay über dem gesamten Regler -->
   <ellipse cx="256" cy="256" rx="215" ry="215" fill="url(#topSheen)" pointer-events="none" />
 </svg>
