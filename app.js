@@ -1238,12 +1238,14 @@ function initControllerMapping() {
 
     if (dom.resetLiveCcCacheBtn) {
         dom.resetLiveCcCacheBtn.addEventListener('click', () => {
+            state.liveCcValues = Array.from({ length: 8 }, () => 0.0);
             resetLiveCcCache();
+            renderLiveControllerKnobs();
             if (dom.ctrlLiveTxStatus) {
-                dom.ctrlLiveTxStatus.textContent = 'CC cache cleared';
+                dom.ctrlLiveTxStatus.textContent = 'UI CCs reset to 0.0 & cache cleared (no MIDI TX)';
                 dom.ctrlLiveTxStatus.className = 'text-[11px] font-mono text-amber-300';
             }
-            showStatus('Live CC deduplication cache cleared.');
+            showStatus('UI live CC values reset to 0.0 and cache cleared.');
         });
     }
 
@@ -1872,7 +1874,6 @@ function stripActiveSensing(data) {
 }
 
 function sendMidiBytesSafe(bytes) {
-//    console.log(bytes);
     let out = midiBridge.output;
     if ((!out || out.state !== 'connected') && midiBridge.access && midiBridge.desiredOutput) {
         const rebound = findMatchingPort(midiBridge.access.outputs, midiBridge.desiredOutput);
@@ -1894,17 +1895,128 @@ function sendMidiBytesSafe(bytes) {
     }
 }
 
+function parsePatchToProgramChange(rawInput) {
+    const clean = String(rawInput ?? '').trim();
+
+    // Factory patches: e.g. 0.11 .. 4.12 -> PC 90 .. 127
+    const factoryMatch = clean.match(/^([0-4])\.([1-3])([1-3])$/);
+    if (factoryMatch) {
+        const g = parseInt(factoryMatch[1], 10);
+        const b = parseInt(factoryMatch[2], 10);
+        const p = parseInt(factoryMatch[3], 10);
+        const pc = 90 + g * 9 + (b - 1) * 3 + (p - 1);
+        if (pc > 127) return null;
+        return { pc, label: `${g}.${b}${p}` };
+    }
+
+    // User patches: 011 .. 933 -> PC 0 .. 89
+    const userMatch = clean.match(/^([0-9])([1-3])([1-3])$/);
+    if (userMatch) {
+        const g = parseInt(userMatch[1], 10);
+        const b = parseInt(userMatch[2], 10);
+        const p = parseInt(userMatch[3], 10);
+        const pc = g * 9 + (b - 1) * 3 + (p - 1);
+        return { pc, label: `${g}${b}${p}` };
+    }
+
+    return null;
+}
+
+function updateMidiPcPreview() {
+    const patchInput = document.getElementById('midiPatchInput');
+    const preview = document.getElementById('midiPcPreview');
+    if (!patchInput || !preview) return;
+
+    const parsed = parsePatchToProgramChange(patchInput.value);
+    if (!parsed) {
+        preview.textContent = 'PC ?';
+        preview.className = 'text-[11px] font-mono text-red-400';
+        return;
+    }
+    preview.textContent = `PC ${parsed.pc}`;
+    preview.className = 'text-[11px] font-mono text-neutral-400';
+}
+
+function updateMidiOutputControls() {
+    const hasOut = Boolean(midiBridge.output && midiBridge.output.state === 'connected');
+    const quickSendBtn = document.getElementById('quickSendMidiBtn');
+    const pcSection = document.getElementById('midiPcSection');
+    const patchInput = document.getElementById('midiPatchInput');
+    const sendPcBtn = document.getElementById('sendMidiPcBtn');
+
+    if (quickSendBtn) quickSendBtn.disabled = !hasOut;
+    if (pcSection) pcSection.classList.toggle('hidden', !hasOut);
+    if (patchInput) patchInput.disabled = !hasOut;
+    if (sendPcBtn) sendPcBtn.disabled = !hasOut;
+    updateMidiPcPreview();
+}
+
+function formatProgramChangeToPatch(pc) {
+    const clamped = Math.max(0, Math.min(127, Math.round(Number(pc) || 0)));
+
+    if (clamped < 90) {
+        const g = Math.floor(clamped / 9);
+        const b = Math.floor((clamped % 9) / 3) + 1;
+        const p = (clamped % 3) + 1;
+        return `${g}${b}${p}`;
+    }
+
+    const offset = clamped - 90;
+    const g = Math.floor(offset / 9);
+    const b = Math.floor((offset % 9) / 3) + 1;
+    const p = (offset % 3) + 1;
+    return `${g}.${b}${p}`;
+}
+
+function stepMidiPatchInput(delta) {
+    const patchInput = document.getElementById('midiPatchInput');
+    if (!patchInput || patchInput.disabled) return;
+
+    const current = parsePatchToProgramChange(patchInput.value);
+    const basePc = current ? current.pc : 0;
+    const nextPc = Math.max(0, Math.min(127, basePc + delta));
+
+    patchInput.value = formatProgramChangeToPatch(nextPc);
+    updateMidiPcPreview();
+}
+
+function sendProgramChangeToAmp() {
+    const hasOut = Boolean(midiBridge.output && midiBridge.output.state === 'connected');
+    const patchInput = document.getElementById('midiPatchInput');
+
+    if (!hasOut) {
+        showStatus('No MIDI Output connected.', 'error');
+        return false;
+    }
+
+    const parsed = parsePatchToProgramChange(patchInput ? patchInput.value : '011');
+    if (!parsed) {
+        showStatus('Invalid patch (use 011–933 or 0.11–4.12).', 'error');
+        return false;
+    }
+
+    const channel = dom.midiCcChannelSelect
+        ? Math.max(0, Math.min(15, parseInt(dom.midiCcChannelSelect.value, 10) || 0))
+        : 0;
+
+    const statusByte = 0xc0 | channel;
+    const sent = sendMidiBytesSafe([statusByte, parsed.pc]);
+
+    if (sent) {
+        showStatus(`Sent Patch ${parsed.label} (PC ${parsed.pc}) on Ch ${channel + 1}.`);
+        return true;
+    }
+
+    showStatus('Failed to send Program Change.', 'error');
+    return false;
+}
+
 function updateTemplateUi() {
     const badge = document.getElementById('templateBadge');
     const info = document.getElementById('templateInfoText');
-    const sendBtn = document.getElementById('sendPatchToAmpBtn');
-    const quickSendBtn = document.getElementById('quickSendMidiBtn');
 
     const rec = window.DG60SysEx?.loadTemplateRecord();
-    const hasOut = Boolean(midiBridge.output && midiBridge.output.state === 'connected');
-
-    if (sendBtn) sendBtn.disabled = !hasOut;
-    if (quickSendBtn) quickSendBtn.disabled = !hasOut;
+    updateMidiOutputControls();
 
     if (!badge || !info) return;
     if (!rec) {
@@ -2072,6 +2184,8 @@ async function attachMidiOutputPort(port) {
         }
     }
     updateTemplateUi();
+    updateMidiOutputControls();
+    renderBulkBackupList();
     if (dom.ctrlLiveTxStatus) {
         const connectedOut = midiBridge.output && midiBridge.output.state === 'connected';
         dom.ctrlLiveTxStatus.textContent = connectedOut
@@ -2350,8 +2464,9 @@ async function renderBulkBackupList() {
 function initMidiBridge() {
     const inSelect = document.getElementById('midiInputSelect');
     const outSelect = document.getElementById('midiOutputSelect');
-    const sendBtn = document.getElementById('sendPatchToAmpBtn');
     const quickSendBtn = document.getElementById('quickSendMidiBtn');
+    const patchInput = document.getElementById('midiPatchInput');
+    const sendPcBtn = document.getElementById('sendMidiPcBtn');
     const autoRecvCheckbox = document.getElementById('autoReceivePatchCheckbox');
     const autoSendCheckbox = document.getElementById('autoSendPatchCheckbox');
     const templateFileInput = document.getElementById('templateSyxInput');
@@ -2414,8 +2529,25 @@ function initMidiBridge() {
         }
     });
 
-    // if (sendBtn) sendBtn.addEventListener('click', () => sendCurrentPatchViaSysEx(false));
     if (quickSendBtn) quickSendBtn.addEventListener('click', () => sendCurrentPatchViaSysEx(false));
+
+    if (sendPcBtn) sendPcBtn.addEventListener('click', () => sendProgramChangeToAmp());
+
+    if (patchInput) {
+        patchInput.addEventListener('input', () => updateMidiPcPreview());
+        patchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                stepMidiPatchInput(1);
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                stepMidiPatchInput(-1);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                sendProgramChangeToAmp();
+            }
+        });
+    }
 
     if (captureTemplateBtn) {
         captureTemplateBtn.addEventListener('click', () => {

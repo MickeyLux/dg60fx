@@ -269,7 +269,7 @@
 
             <!-- TAB 2: EFFECTS & CAB SIM -->
             <div id="tabFxContent" class="hidden bg-linear-to-b from-[#8c1c24] via-[#75141b] to-[#590b11] px-6 py-3 lg:py-10 rounded-xl border-2 border-red-700/60 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)]">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     
                     <!-- 1. COMPRESSOR -->
                     <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-col justify-between">
@@ -460,6 +460,7 @@
                     </div>
                     <div class="flex-1 min-w-0 space-y-3">
                         <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-wrap items-center justify-between gap-2">
+                            <p id="ctrlLiveHint" class="text-[11px] font-mono text-neutral-400">Adjust knobs (0.0–10.0) to send full 0–127 CC on release.</p>
                             <span id="ctrlLiveTxStatus" class="text-[11px] font-mono text-neutral-400">MIDI OUT: Standby</span>
                         </div>
                         <div id="ctrlLiveKnobsContainer" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 lg:ml-2 gap-4 justify-items-center items-start pt-1"></div>
@@ -521,77 +522,100 @@
             </div>
 
             <!-- TAB 4: MIDI & BULK BACKUP -->
-            <div id="tabMidiContent" class="hidden bg-linear-to-b from-[#8c1c24] via-[#75141b] to-[#590b11] px-6 py-3 lg:py-10 rounded-xl border-2 border-red-700/60 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)]">
+            <div id="tabMidiContent" class="hidden bg-linear-to-b from-[#8c1c24] via-[#75141b] to-[#590b11] px-6 py-3 lg:py-10 rounded-xl border-2 border-red-700/60 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)] space-y-6">
+
+                <!-- Top Full-Width Section: Global MIDI Connection, Channel & Program Change -->
+                <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-3">
+                        <div>
+                            <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">MIDI CONNECTION & CHANNEL</h4>
+                            <p class="text-[11px] font-mono text-neutral-400">Global ports, transmit channel & Patch / Program Change (auto-reconnects on port changes)</p>
+                        </div>
+                        <span id="midiConnBadge" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-neutral-900 border border-neutral-700 text-neutral-400">Initializing MIDI...</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="midiInputSelect" class="block text-[11px] font-mono text-neutral-400 mb-1">MIDI IN (Receive From Amp)</label>
+                            <select id="midiInputSelect" disabled class="w-full bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2.5 rounded border border-neutral-700 disabled:opacity-50">
+                                <option value="">-- Detecting MIDI --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="midiOutputSelect" class="block text-[11px] font-mono text-neutral-400 mb-1">MIDI OUT (Send To Amp)</label>
+                            <select id="midiOutputSelect" disabled class="w-full bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2.5 rounded border border-neutral-700 disabled:opacity-50">
+                                <option value="">-- Detecting MIDI --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <label for="midiCcChannelSelect" class="text-[11px] font-mono text-neutral-300">MIDI Channel</label>
+                            <select id="midiCcChannelSelect" class="bg-neutral-900 text-amber-200 font-mono text-xs py-1.5 px-2.5 rounded border border-neutral-700">
+                                <option value="0" selected>Ch 1</option>
+                                <option value="1">Ch 2</option>
+                                <option value="2">Ch 3</option>
+                                <option value="3">Ch 4</option>
+                                <option value="4">Ch 5</option>
+                                <option value="5">Ch 6</option>
+                                <option value="6">Ch 7</option>
+                                <option value="7">Ch 8</option>
+                                <option value="8">Ch 9</option>
+                                <option value="9">Ch 10</option>
+                                <option value="10">Ch 11</option>
+                                <option value="11">Ch 12</option>
+                                <option value="12">Ch 13</option>
+                                <option value="13">Ch 14</option>
+                                <option value="14">Ch 15</option>
+                                <option value="15">Ch 16</option>
+                            </select>
+                        </div>
+
+                        <div id="midiPcSection" class="hidden flex items-center gap-2">
+                            <label for="midiPatchInput" class="text-[11px] font-mono text-neutral-300">Patch (011–933 / 0.11–4.12)</label>
+                            <input type="text" id="midiPatchInput" inputmode="decimal" maxlength="4" placeholder="011" disabled class="w-24 bg-neutral-950 text-amber-200 font-mono text-xs py-1.5 px-2.5 rounded border border-neutral-700 focus:outline-none focus:border-amber-500 disabled:opacity-45">
+                            <span id="midiPcPreview" class="text-[11px] font-mono text-neutral-300">PC 0</span>
+                            <button type="button" id="sendMidiPcBtn" disabled class="bg-amber-600 hover:bg-amber-500 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 font-mono font-bold text-xs py-1.5 px-3 rounded transition-all">
+                                Send PC
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lower Two Columns: Single-Patch SysEx Sync & Full Bulk Dump Backup -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-                    <!-- Left Column: Web MIDI Connection & Single-Patch Sync -->
+                    <!-- Left Column: Single-Patch SysEx Sync -->
                     <div class="bg-black/50 p-4 rounded-xl border border-red-900/60 flex flex-col justify-between space-y-4">
-                        <div class="flex items-center justify-between gap-2 border-b border-neutral-800 pb-3">
-                            <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">SINGLE PATCH SYSEX SYNC</h4>
-                            <span id="midiConnBadge" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-neutral-900 border border-neutral-700 text-neutral-400">Initializing MIDI...</span>
-                        </div>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between gap-2 border-b border-neutral-800 pb-3">
+                                <h4 class="font-brand font-bold text-amber-200 text-sm tracking-wider">SINGLE PATCH SYSEX SYNC</h4>
+                                <span class="text-[11px] font-mono text-neutral-400">148B Frame</span>
+                            </div>
 
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-[11px] font-mono text-neutral-400">Auto-connects &amp; reconnects on port changes</span>
-                            <div class="flex items-center gap-2">
-                                <label for="midiCcChannelSelect" class="text-[11px] font-mono text-neutral-300">TX CH</label>
-                                <select id="midiCcChannelSelect" class="bg-neutral-900 text-amber-200 font-mono text-xs py-1.5 px-2.5 rounded border border-neutral-700">
-                                    <option value="0" selected>Ch 1</option>
-                                    <option value="1">Ch 2</option>
-                                    <option value="2">Ch 3</option>
-                                    <option value="3">Ch 4</option>
-                                    <option value="4">Ch 5</option>
-                                    <option value="5">Ch 6</option>
-                                    <option value="6">Ch 7</option>
-                                    <option value="7">Ch 8</option>
-                                    <option value="8">Ch 9</option>
-                                    <option value="9">Ch 10</option>
-                                    <option value="10">Ch 11</option>
-                                    <option value="11">Ch 12</option>
-                                    <option value="12">Ch 13</option>
-                                    <option value="13">Ch 14</option>
-                                    <option value="14">Ch 15</option>
-                                    <option value="15">Ch 16</option>
-                                </select>
+                            <!-- Optional Reference 148-byte Template Status -->
+                            <div class="p-3.5 bg-neutral-900/90 rounded-lg border border-neutral-800 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-mono font-semibold text-neutral-200">148B Base Frame / Template</span>
+                                    <span id="templateBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-teal-700/60 text-teal-300">Built-in 148B</span>
+                                </div>
+                                <p id="templateInfoText" class="text-[11px] font-mono text-neutral-400 leading-relaxed">
+                                    Uses built-in 148-byte DG frame automatically. Optionally load or capture a custom .syx template.
+                                </p>
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <label class="bg-neutral-800 hover:bg-neutral-700 text-amber-200 border border-neutral-700 font-mono text-xs px-3 py-1.5 rounded cursor-pointer transition-colors">
+                                        Load Template .syx
+                                        <input type="file" id="templateSyxInput" accept=".syx,.bin,application/octet-stream" class="hidden">
+                                    </label>
+                                    <button type="button" id="captureTemplateNextBtn" disabled class="bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 text-neutral-200 border border-neutral-700 font-mono text-xs px-3 py-1.5 rounded transition-colors">
+                                        Capture Next Dump as Template
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label for="midiInputSelect" class="block text-[11px] font-mono text-neutral-400 mb-1">MIDI IN (Receive From Amp)</label>
-                                <select id="midiInputSelect" disabled class="w-full bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2.5 rounded border border-neutral-700 disabled:opacity-50">
-                                    <option value="">-- Detecting MIDI --</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label for="midiOutputSelect" class="block text-[11px] font-mono text-neutral-400 mb-1">MIDI OUT (Send To Amp)</label>
-                                <select id="midiOutputSelect" disabled class="w-full bg-neutral-900 text-amber-200 font-mono text-xs py-2 px-2.5 rounded border border-neutral-700 disabled:opacity-50">
-                                    <option value="">-- Detecting MIDI --</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Optional Reference 148-byte Template Status -->
-                        <div class="p-3.5 bg-neutral-900/90 rounded-lg border border-neutral-800 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-mono font-semibold text-neutral-200">148B Base Frame / Template</span>
-                                <span id="templateBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-teal-700/60 text-teal-300">Built-in 148B</span>
-                            </div>
-                            <p id="templateInfoText" class="text-[11px] font-mono text-neutral-400 leading-relaxed">
-                                Uses built-in 148-byte DG frame automatically. Optionally load or capture a custom .syx template.
-                            </p>
-                            <div class="flex flex-wrap gap-2 pt-1">
-                                <label class="bg-neutral-800 hover:bg-neutral-700 text-amber-200 border border-neutral-700 font-mono text-xs px-3 py-1.5 rounded cursor-pointer transition-colors">
-                                    Load Template .syx
-                                    <input type="file" id="templateSyxInput" accept=".syx,.bin,application/octet-stream" class="hidden">
-                                </label>
-                                <button type="button" id="captureTemplateNextBtn" disabled class="bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 text-neutral-200 border border-neutral-700 font-mono text-xs px-3 py-1.5 rounded transition-colors">
-                                    Capture Next Dump as Template
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Send & Auto-Sync Controls -->
+                        <!-- Auto-Sync Controls -->
                         <div class="space-y-2.5 pt-1">
                             <div class="grid grid-row justify-between gap-4">
                                 <!-- <button type="button" id="sendPatchToAmpBtn" disabled class="bg-amber-600 hover:bg-amber-500 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 font-mono font-bold text-xs px-4 py-2.5 rounded transition-all">
