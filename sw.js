@@ -1,6 +1,6 @@
-const CACHE_NAME = 'dg60fx-v1.0.22';
+const CACHE_NAME = 'dg60fx-v1.0.23';
 
-// Liste aller Assets, die zwingend offline verfügbar sein müssen
+// list of all assets, that must be accessible offline
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
@@ -13,7 +13,7 @@ const ASSETS_TO_CACHE = [
     './icon-512.png'
 ];
 
-// 1. INSTALL-EVENT: Core-Assets in den Cache laden
+// 1. INSTALL-EVENT: load core assets into cache
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
@@ -21,10 +21,10 @@ self.addEventListener('install', (event) => {
             return cache.addAll(ASSETS_TO_CACHE);
         })
     );
-    self.skipWaiting(); // Aktiviert den neuen Service Worker sofort
+    self.skipWaiting(); // immediately activate the new service worker
 });
 
-// 2. ACTIVATE-EVENT: Alte Caches aufräumen, falls sich die Versionsnummer ändert
+// 2. ACTIVATE-EVENT: clean up old cache, in case version has changed
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keyList) => {
@@ -41,24 +41,24 @@ self.addEventListener('activate', (event) => {
     self.clients.claim();
 });
 
-// 3. FETCH-EVENT: Cache-First Strategie mit Netzwerk-Fallback
+// 3. FETCH-EVENT: cache-first strategy with network fallback
 self.addEventListener('fetch', (event) => {
-    // Nur GET-Requests cachen
+    // cache GET requests only
     if (event.request.method !== 'GET') return;
 
     event.respondWith(
         caches.match(event.request).then((cachedResponse) => {
-            // Wenn das Asset im Cache ist, gib es direkt zurück (blitzschnell & offline)
+            // return cached asset if available (fast & offline)
             if (cachedResponse) {
                 return cachedResponse;
             }
 
-            // Ansonsten versuche es aus dem Netzwerk zu laden
+            // otherwise request it and add it to the cache
             return fetch(event.request).then((networkResponse) => {
-                // Optionale dynamische Cache-Erweiterung für neue Assets
+                // optional dynamic cache extension for new assets
                 return networkResponse;
             }).catch(() => {
-                // Fallback für Seitenaufrufe (Navigation), falls offline und nicht im Cache
+                // fallback for navigation, in case offline and not cached
                 if (event.request.mode === 'navigate') {
                     return caches.match('./index.html');
                 }

@@ -572,7 +572,7 @@
                             </select>
                         </div>
 
-                        <div id="midiPcSection" class="hidden flex items-center gap-2">
+                        <div id="midiPcSection" class="flex items-center gap-2">
                             <label for="midiPatchInput" class="text-[11px] font-mono text-neutral-300">Patch (011–933 / 0.11–4.12)</label>
                             <input type="text" id="midiPatchInput" inputmode="decimal" maxlength="4" placeholder="011" disabled class="w-24 bg-neutral-950 text-amber-200 font-mono text-xs py-1.5 px-2.5 rounded border border-neutral-700 focus:outline-none focus:border-amber-500 disabled:opacity-45">
                             <span id="midiPcPreview" class="text-[11px] font-mono text-neutral-300">PC 0</span>
@@ -608,8 +608,8 @@
                                         Load Template .syx
                                         <input type="file" id="templateSyxInput" accept=".syx,.bin,application/octet-stream" class="hidden">
                                     </label>
-                                    <button type="button" id="captureTemplateNextBtn" disabled class="bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 text-neutral-200 border border-neutral-700 font-mono text-xs px-3 py-1.5 rounded transition-colors">
-                                        Capture Next Dump as Template
+                                    <button type="button" id="captureTemplateNextBtn" disabled class="bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 text-amber-300 border border-amber-600/50 font-mono font-semibold text-xs px-3.5 py-2 rounded transition-all">
+                                        Arm Template Capture
                                     </button>
                                 </div>
                             </div>
@@ -648,10 +648,14 @@
                             </p>
 
                             <div class="flex flex-wrap items-center gap-2">
-                                <input type="text" id="bulkBackupLabelInput" placeholder="Backup Label (e.g. Live Rig 2026)" class="flex-1 min-w-[180px] bg-neutral-900 text-amber-200 font-mono text-xs px-3 py-2 rounded border border-neutral-700 focus:outline-none focus:border-amber-600 placeholder-neutral-600">
-                                <button type="button" id="startBulkBackupBtn" disabled class="bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 text-amber-300 border border-amber-600/50 font-mono font-semibold text-xs px-3.5 py-2 rounded transition-all">
+                                <input type="text" id="bulkBackupLabelInput" placeholder="Backup Label (e.g. Live Rig 2026)" class="flex-10 min-w-[180px] bg-neutral-900 text-amber-200 font-mono text-xs px-3 py-2 rounded border border-neutral-700 focus:outline-none focus:border-amber-600 placeholder-neutral-600">
+                                <button type="button" id="startBulkBackupBtn" disabled class="grow bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 text-amber-300 border border-amber-600/50 font-mono font-semibold text-xs px-3.5 py-2 rounded transition-all">
                                     Arm Bulk Backup
                                 </button>
+                                <button type="button" id="importBulkSyxBtn" class="grow bg-neutral-800 hover:bg-neutral-700 text-amber-200 border border-neutral-700 font-mono font-semibold text-xs px-3.5 py-2 rounded transition-all">
+                                    Import .syx
+                                </button>
+                                <input type="file" id="bulkSyxInput" accept=".syx,application/octet-stream" class="hidden">
                             </div>
 
                             <div id="bulkCaptureStatus" class="text-xs font-mono text-neutral-400 bg-neutral-900/80 border border-neutral-800 rounded px-3 py-2">

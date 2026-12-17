@@ -1180,6 +1180,33 @@ function renderControllerSubTabs() {
     });
 }
 
+function refreshCtrlTargetSelectOptions(activeSlotIndex) {
+    if (!dom.ctrlTargetSelect) return;
+
+    const targetsMap = getCtrlTargetsMap();
+    const labelsMap = getCtrlTargetLabelsMap();
+    const currentSlot = state.controllers[activeSlotIndex];
+    const currentTarget = currentSlot ? currentSlot.target : 'OFF';
+
+    // Collect all targets that are already in use (OFF may appear multiple times)
+    const usedTargets = new Set(
+        state.controllers
+            .filter((slot, idx) => idx !== activeSlotIndex && slot && slot.target && slot.target !== 'OFF')
+            .map((slot) => slot.target)
+    );
+
+    dom.ctrlTargetSelect.innerHTML = Object.entries(targetsMap)
+        .sort(([a], [b]) => Number(a) - Number(b))
+        .map(([, key]) => {
+            const isDisabled = key !== 'OFF' && key !== currentTarget && usedTargets.has(key);
+            const label = labelsMap[key] || key;
+            return `<option value="${key}"${isDisabled ? ' disabled' : ''}>${label}</option>`;
+        })
+        .join('');
+
+    dom.ctrlTargetSelect.value = currentTarget;
+}
+
 function syncControllerEditorFromState() {
     const ctrl = state.controllers[state.activeCtrlSlot - 1] || state.controllers[0];
     if (!ctrl) return;
@@ -1194,9 +1221,7 @@ function syncControllerEditorFromState() {
             dom.ctrlSourceCcSelect.value = String(ctrl.source);
         }
     }
-    if (dom.ctrlTargetSelect) {
-        dom.ctrlTargetSelect.value = ctrl.target;
-    }
+    refreshCtrlTargetSelectOptions(state.activeCtrlSlot - 1);
     if (dom.ctrlMinInput) {
         dom.ctrlMinInput.value = Number(ctrl.min).toFixed(1);
     }
@@ -1207,9 +1232,7 @@ function syncControllerEditorFromState() {
 
 function initControllerMapping() {
     if (dom.ctrlSourceCcSelect) {
-        dom.ctrlSourceCcSelect.innerHTML = ALLOWED_CC_NUMBERS
-            .map((cc) => `<option value="${cc}">CC ${cc}</option>`)
-            .join('');
+        refreshCtrlTargetSelectOptions(state.activeCtrlSlot - 1);
     }
 
     if (dom.ctrlTargetSelect) {
@@ -1940,12 +1963,10 @@ function updateMidiPcPreview() {
 function updateMidiOutputControls() {
     const hasOut = Boolean(midiBridge.output && midiBridge.output.state === 'connected');
     const quickSendBtn = document.getElementById('quickSendMidiBtn');
-    const pcSection = document.getElementById('midiPcSection');
     const patchInput = document.getElementById('midiPatchInput');
     const sendPcBtn = document.getElementById('sendMidiPcBtn');
 
     if (quickSendBtn) quickSendBtn.disabled = !hasOut;
-    if (pcSection) pcSection.classList.toggle('hidden', !hasOut);
     if (patchInput) patchInput.disabled = !hasOut;
     if (sendPcBtn) sendPcBtn.disabled = !hasOut;
     updateMidiPcPreview();
@@ -2054,6 +2075,83 @@ function sendCurrentPatchViaSysEx(isAutoSend = false) {
     }
 }
 
+function extractSyxFramesFromBytes(uint8Array) {
+    if (!(uint8Array instanceof Uint8Array) || uint8Array.length === 0) {
+        return [];
+    }
+
+    const frames = [];
+    let frameStart = -1;
+
+    for (let i = 0; i < uint8Array.length; i++) {
+        const byte = uint8Array[i];
+        if (byte === 0xf0) {
+            frameStart = i;
+        } else if (byte === 0xf7 && frameStart !== -1) {
+            const rawFrame = uint8Array.slice(frameStart, i + 1);
+            const cleaned = typeof stripActiveSensing === 'function'
+                ? stripActiveSensing(rawFrame)
+                : rawFrame;
+
+            if (
+                cleaned &&
+                cleaned.length >= 2 &&
+                cleaned[0] === 0xf0 &&
+                cleaned[cleaned.length - 1] === 0xf7
+            ) {
+                frames.push(new Uint8Array(cleaned));
+            }
+            frameStart = -1;
+        }
+    }
+
+    return frames;
+}
+
+async function importBulkSyxFile(file) {
+    if (!file) return;
+
+    const statusEl = document.getElementById('bulkCaptureStatus');
+    const labelInput = document.getElementById('bulkBackupLabelInput');
+
+    if (!window.DG60SysEx?.saveBulkBackup) {
+        if (statusEl) statusEl.textContent = 'Import error: DG60SysEx storage unavailable.';
+        showStatus('Bulk backup storage is unavailable.', 'error');
+        return;
+    }
+
+    try {
+        const arrayBuffer = await file.arrayBuffer();
+        const frames = extractSyxFramesFromBytes(new Uint8Array(arrayBuffer));
+
+        if (!frames.length) {
+            if (statusEl) {
+                statusEl.textContent = `Import failed for "${file.name}": no complete 0xF0..0xF7 SysEx frames found.`;
+            }
+            showStatus('No complete SysEx frames found in .syx file.', 'error');
+            return;
+        }
+
+        const baseName = file.name.replace(/\.syx$/i, '').trim();
+        const fallbackLabel = baseName || `Imported Bulk (${new Date().toLocaleDateString()})`;
+        const label = (labelInput?.value || '').trim() || fallbackLabel;
+
+        const saved = await window.DG60SysEx.saveBulkBackup(frames, label);
+        await renderBulkBackupList();
+
+        const totalBytes = frames.reduce((sum, frame) => sum + frame.length, 0);
+        if (statusEl) {
+            statusEl.textContent = `Imported "${saved.label}": ${frames.length} frames (${totalBytes} bytes).`;
+        }
+        showStatus(`Imported bulk backup "${saved.label}" (${frames.length} frames).`);
+    } catch (err) {
+        if (statusEl) {
+            statusEl.textContent = `Import error: ${err.message}`;
+        }
+        showStatus(`Failed to import .syx file: ${err.message}`, 'error');
+    }
+}
+
 async function finalizeBulkCapture() {
     if (!midiBridge.bulkActive) return;
     midiBridge.bulkActive = false;
@@ -2129,7 +2227,7 @@ function handleIncomingMidiMessage(event) {
         if (midiBridge.captureNextAsTemplate) {
             midiBridge.captureNextAsTemplate = false;
             const capBtn = document.getElementById('captureTemplateNextBtn');
-            if (capBtn) capBtn.textContent = 'Capture Next Dump as Template';
+            if (capBtn) capBtn.textContent = 'Arm Template Capture';
             try {
                 window.DG60SysEx.saveTemplateBytes(u8, 'MIDI IN');
                 updateTemplateUi();
@@ -2473,6 +2571,8 @@ function initMidiBridge() {
     const captureTemplateBtn = document.getElementById('captureTemplateNextBtn');
     const bulkBtn = document.getElementById('startBulkBackupBtn');
     const listEl = document.getElementById('bulkBackupList');
+    const importBulkBtn = document.getElementById('importBulkSyxBtn');
+    const bulkSyxInput = document.getElementById('bulkSyxInput');
 
     const saved = loadSavedMidiPrefs();
     midiBridge.desiredInput = saved.inDesc;
@@ -2554,7 +2654,7 @@ function initMidiBridge() {
             midiBridge.captureNextAsTemplate = !midiBridge.captureNextAsTemplate;
             captureTemplateBtn.textContent = midiBridge.captureNextAsTemplate
                 ? 'Waiting for Single Dump...'
-                : 'Capture Next Dump as Template';
+                : 'Arm Template Capture';
             if (midiBridge.captureNextAsTemplate) {
                 showStatus('Trigger a single patch dump on the amp to save it as template.');
             }
@@ -2648,6 +2748,20 @@ function initMidiBridge() {
                     await renderBulkBackupList();
                     showStatus('Bulk backup deleted.');
                 }
+            }
+        });
+    }
+
+    if (importBulkBtn && bulkSyxInput) {
+        importBulkBtn.addEventListener('click', () => {
+            bulkSyxInput.click();
+        });
+
+        bulkSyxInput.addEventListener('change', async () => {
+            const file = bulkSyxInput.files && bulkSyxInput.files[0];
+            bulkSyxInput.value = '';
+            if (file) {
+                await importBulkSyxFile(file);
             }
         });
     }
